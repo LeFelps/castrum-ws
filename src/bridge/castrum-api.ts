@@ -1,6 +1,18 @@
-import type { AppInfo, CastrumBridge, MenuAction } from "../../electron/preload";
+import type {
+  AppInfo,
+  CastrumBridge,
+  CreateProjectRequest,
+  ImportSampleRequest,
+  MenuAction,
+} from "../../electron/preload";
 
-export type { AppInfo, CastrumBridge, MenuAction };
+export type {
+  AppInfo,
+  CastrumBridge,
+  CreateProjectRequest,
+  ImportSampleRequest,
+  MenuAction,
+};
 
 declare global {
   interface Window {
@@ -12,11 +24,13 @@ export function isElectronRuntime(): boolean {
   return typeof window !== "undefined" && typeof window.castrum !== "undefined";
 }
 
+function requireElectron(feature: string): never {
+  throw new Error(`${feature} requires the Castrum WS desktop runtime.`);
+}
+
 export const castrumApi: CastrumBridge = {
   getAppInfo: async () => {
-    if (window.castrum) {
-      return window.castrum.getAppInfo();
-    }
+    if (window.castrum) return window.castrum.getAppInfo();
     return {
       name: "Castrum WS",
       version: "0.1.0-web",
@@ -25,16 +39,83 @@ export const castrumApi: CastrumBridge = {
       userDataPath: "",
     };
   },
-  openExternal: async (url: string) => {
-    if (window.castrum) {
-      return window.castrum.openExternal(url);
-    }
+  openExternal: async (url) => {
+    if (window.castrum) return window.castrum.openExternal(url);
     window.open(url, "_blank", "noopener,noreferrer");
   },
+  setWindowTitle: async (title) => {
+    if (window.castrum) return window.castrum.setWindowTitle(title);
+    document.title = title;
+  },
   onMenuAction: (handler) => {
-    if (window.castrum) {
-      return window.castrum.onMenuAction(handler);
-    }
+    if (window.castrum) return window.castrum.onMenuAction(handler);
     return () => {};
+  },
+
+  listRecentProjects: async () => {
+    if (window.castrum) return window.castrum.listRecentProjects();
+    return [];
+  },
+  pickDirectory: async (title) => {
+    if (window.castrum) return window.castrum.pickDirectory(title);
+    return null;
+  },
+  pickLegacyJson: async () => {
+    if (window.castrum) return window.castrum.pickLegacyJson();
+    return null;
+  },
+  createProject: async (dirPath, options) => {
+    if (window.castrum) return window.castrum.createProject(dirPath, options);
+    requireElectron("createProject");
+  },
+  openProject: async (dirPath) => {
+    if (window.castrum) return window.castrum.openProject(dirPath);
+    requireElectron("openProject");
+  },
+  importLegacyProject: async (targetDir, legacyJsonPath, projectName) => {
+    if (window.castrum) {
+      return window.castrum.importLegacyProject(
+        targetDir,
+        legacyJsonPath,
+        projectName
+      );
+    }
+    requireElectron("importLegacyProject");
+  },
+  saveProjectConfig: async (projectDir, project) => {
+    if (window.castrum) return window.castrum.saveProjectConfig(projectDir, project);
+    requireElectron("saveProjectConfig");
+  },
+  saveTrack: async (projectDir, track) => {
+    if (window.castrum) return window.castrum.saveTrack(projectDir, track);
+    requireElectron("saveTrack");
+  },
+  deleteTrack: async (projectDir, trackId) => {
+    if (window.castrum) return window.castrum.deleteTrack(projectDir, trackId);
+    requireElectron("deleteTrack");
+  },
+  savePatternLibrary: async (projectDir, patterns) => {
+    if (window.castrum) return window.castrum.savePatternLibrary(projectDir, patterns);
+    requireElectron("savePatternLibrary");
+  },
+  writeRecoverySnapshot: async (projectDir, track) => {
+    if (window.castrum) return window.castrum.writeRecoverySnapshot(projectDir, track);
+  },
+  clearRecoverySnapshot: async (projectDir, trackId) => {
+    if (window.castrum) return window.castrum.clearRecoverySnapshot(projectDir, trackId);
+  },
+  pickSampleFile: async () => {
+    if (window.castrum) return window.castrum.pickSampleFile();
+    return null;
+  },
+  importSample: async (projectDir, sourceFilePath, options) => {
+    if (window.castrum) {
+      return window.castrum.importSample(projectDir, sourceFilePath, options);
+    }
+    requireElectron("importSample");
+  },
+  removeSample: async (projectDir, sampleId) => {
+    if (window.castrum) return window.castrum.removeSample(projectDir, sampleId);
+    requireElectron("removeSample");
   },
 };
