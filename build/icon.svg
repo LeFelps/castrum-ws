@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#211e1b"/>
+  <g transform="translate(8 8) scale(.875)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Castrum WS</title>
+  <path transform="translate(1 4)" fill="none" stroke="#afbf9b" stroke-width="12"
+    stroke-linecap="round" d="M109 83 Q109 108 78 108 H54 Q17 108 17 71 V49 Q17 12 54 12 H78 Q109 12 109 42 Q109 67 83 67 Q62 67 62 48 Q62 34 76 34 H87"/>
+</svg>
+  </g>
+</svg>

@@ -1,7 +1,6 @@
 import * as React from "react";
 import {
   Copy,
-  Disc3,
   FolderClosed,
   Layers,
   Music,
@@ -152,25 +151,20 @@ export function ProjectOverview({
     <div className="flex h-full flex-col overflow-hidden studio-grain">
       <header className="shrink-0 border-b border-border/80 bg-card/90 px-6 py-4">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/35 bg-primary/12 text-primary">
-              <Disc3 className="h-5 w-5" />
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-semibold tracking-tight">
+                {project.name}
+              </h1>
+              {dirtyTrackIds.size > 0 && (
+                <Badge variant="secondary" className="text-[10px]">
+                  {dirtyTrackIds.size} unsaved
+                </Badge>
+              )}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-semibold tracking-tight">
-                  {project.name}
-                </h1>
-                {dirtyTrackIds.size > 0 && (
-                  <Badge variant="secondary" className="text-[10px]">
-                    {dirtyTrackIds.size} unsaved
-                  </Badge>
-                )}
-              </div>
-              <p className="font-mono text-[11px] text-muted-foreground">
-                {projectDir}
-              </p>
-            </div>
+            <p className="font-mono text-[11px] text-muted-foreground">
+              {projectDir}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

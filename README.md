@@ -17,6 +17,10 @@ pnpm install
 pnpm dev
 ```
 
+## App icon
+
+Edit `src/assets/castrum.svg` to change the Rounded Grid mark. Run `python3 scripts/generate-icons.py` with Pillow and `rsvg-convert` installed to refresh the SVG favicon, Electron PNG, Windows ICO and macOS ICNS in `build/`. These exports are checked in, so normal builds need no icon tools.
+
 ## Scripts
 - `pnpm dev` — Launch Electron + Vite dev server with hot reload
 - `pnpm typecheck` — Run TypeScript typechecks across main, preload, and renderer

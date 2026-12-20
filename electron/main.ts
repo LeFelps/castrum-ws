@@ -1,3 +1,4 @@
+import icon from "../build/icon.png?asset";
 import fs from "node:fs";
 import path from "node:path";
 import { app, BrowserWindow, ipcMain, Menu, MessageChannelMain, shell } from "electron";
@@ -243,6 +244,7 @@ function createMainWindow(): BrowserWindow {
     title: "Castrum WS",
     frame: false,
     autoHideMenuBar: true,
+    icon,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "../preload/index.js"),
@@ -380,6 +382,7 @@ function registerCoreIpc(): void {
 }
 
 app.whenReady().then(() => {
+  app.dock?.setIcon(icon);
   registerMediaProtocolHandler();
   registerCoreIpc();
   registerProjectFsIpc(() => mainWindow);

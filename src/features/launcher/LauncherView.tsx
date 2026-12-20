@@ -1,7 +1,6 @@
 import * as React from "react";
 import {
   Clock,
-  Disc3,
   FileJson,
   FolderOpen,
   FolderPlus,
@@ -75,16 +74,11 @@ export function LauncherView() {
   return (
     <div className="flex h-full flex-col items-center justify-center p-8 studio-grain">
       <div className="w-full max-w-3xl space-y-8">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/35 bg-primary/12 text-primary shadow-sm">
-            <Disc3 className="h-7 w-7" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">Castrum WS</h1>
-            <p className="text-sm text-muted-foreground">
-              Standalone Strudel music workstation
-            </p>
-          </div>
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Castrum WS</h1>
+          <p className="text-sm text-muted-foreground">
+            Standalone Strudel music workstation
+          </p>
         </div>
 
         {error && (
