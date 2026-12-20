@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { app, protocol } from "electron";
+import { parseByteRange } from "./byte-range";
 
 export const CASTRUM_MEDIA_SCHEME = "castrum-media";
 
@@ -103,25 +104,29 @@ export function registerMediaProtocolHandler(): void {
     const rangeHeader = request.headers.get("range");
 
     if (rangeHeader) {
-      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
-      if (match) {
-        const start = match[1] ? Number(match[1]) : 0;
-        const end = match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
-        if (start >= 0 && start <= end && end < stat.size) {
-          const chunkSize = end - start + 1;
-          const nodeStream = fs.createReadStream(filePath, { start, end });
-          const webStream = Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;
-          return new Response(webStream, {
-            status: 206,
-            headers: {
-              ...corsHeaders,
-              "Content-Type": mime,
-              "Content-Length": String(chunkSize),
-              "Content-Range": `bytes ${start}-${end}/${stat.size}`,
-            },
-          });
-        }
+      const range = parseByteRange(rangeHeader, stat.size);
+      if (range) {
+        const { start, end } = range;
+        const chunkSize = end - start + 1;
+        const nodeStream = fs.createReadStream(filePath, { start, end });
+        const webStream = Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;
+        return new Response(webStream, {
+          status: 206,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": mime,
+            "Content-Length": String(chunkSize),
+            "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+          },
+        });
       }
+      return new Response("Range Not Satisfiable", {
+        status: 416,
+        headers: {
+          ...corsHeaders,
+          "Content-Range": `bytes */${stat.size}`,
+        },
+      });
     }
 
     const nodeStream = fs.createReadStream(filePath);
