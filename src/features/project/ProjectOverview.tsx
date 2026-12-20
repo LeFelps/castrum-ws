@@ -53,9 +53,13 @@ const ACCENT_HEX: Record<EarthyAccent, string> = {
 
 interface ProjectOverviewProps {
   onRequestCloseProject: () => void;
+  onOpenBatchExport?: () => void;
 }
 
-export function ProjectOverview({ onRequestCloseProject }: ProjectOverviewProps) {
+export function ProjectOverview({
+  onRequestCloseProject,
+  onOpenBatchExport,
+}: ProjectOverviewProps) {
   const {
     project,
     projectDir,
@@ -163,6 +167,12 @@ export function ProjectOverview({ onRequestCloseProject }: ProjectOverviewProps)
               <Music className="h-3.5 w-3.5" />
               Samples ({samples.samples.length})
             </Button>
+            {onOpenBatchExport && (
+              <Button size="sm" variant="outline" onClick={onOpenBatchExport}>
+                <Upload className="h-3.5 w-3.5" />
+                Batch Export
+              </Button>
+            )}
             <Button size="sm" onClick={() => setNewTrackOpen(true)}>
               <Plus className="h-3.5 w-3.5" />
               New Track

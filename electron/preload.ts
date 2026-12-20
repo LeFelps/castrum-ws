@@ -1,12 +1,19 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { SoundtrackManifest } from "../src/types/manifest";
 import type {
   CastrumProject,
   CustomSampleKind,
+  ExportConfig,
   LoadedProject,
   ProjectSamplesManifest,
   RecentProjectEntry,
 } from "../src/types/project";
 import type { SavedCustomPattern, TrackDocument } from "../src/types/track";
+import type {
+  WriteTrackAudioRequest,
+  WrittenTrackAudioResult,
+} from "./ipc/audio-export";
+import type { FfmpegStatus } from "./services/ffmpeg";
 
 export interface AppInfo {
   name: string;
@@ -83,6 +90,25 @@ export interface CastrumBridge {
     projectDir: string,
     sampleId: string
   ) => Promise<ProjectSamplesManifest>;
+
+  // Audio Export & Manifest
+  checkFfmpeg: () => Promise<FfmpegStatus>;
+  computeTrackHash: (
+    track: TrackDocument,
+    exportConfig: ExportConfig
+  ) => Promise<string>;
+  readManifest: (
+    projectDir: string,
+    exportConfig: ExportConfig
+  ) => Promise<SoundtrackManifest | null>;
+  writeTrackAudio: (
+    req: WriteTrackAudioRequest
+  ) => Promise<WrittenTrackAudioResult>;
+  writeManifest: (
+    projectDir: string,
+    exportConfig: ExportConfig,
+    manifest: SoundtrackManifest
+  ) => Promise<string>;
 }
 
 const api: CastrumBridge = {
@@ -130,6 +156,21 @@ const api: CastrumBridge = {
     ipcRenderer.invoke("castrum:samples:import", projectDir, sourceFilePath, options),
   removeSample: (projectDir, sampleId) =>
     ipcRenderer.invoke("castrum:samples:remove", projectDir, sampleId),
+
+  checkFfmpeg: () => ipcRenderer.invoke("castrum:export:check-ffmpeg"),
+  computeTrackHash: (track, exportConfig) =>
+    ipcRenderer.invoke("castrum:export:compute-hash", track, exportConfig),
+  readManifest: (projectDir, exportConfig) =>
+    ipcRenderer.invoke("castrum:export:read-manifest", projectDir, exportConfig),
+  writeTrackAudio: (req) =>
+    ipcRenderer.invoke("castrum:export:write-track-audio", req),
+  writeManifest: (projectDir, exportConfig, manifest) =>
+    ipcRenderer.invoke(
+      "castrum:export:write-manifest",
+      projectDir,
+      exportConfig,
+      manifest
+    ),
 };
 
 contextBridge.exposeInMainWorld("castrum", api);
