@@ -302,10 +302,19 @@ export function buildSinglePatternChain(
     }
   }
 
-  // Sub-oscillator (-12 semitones sine blend for melodic voices)
+  // Sub-oscillator (-12 semitones sine blend for melodic voices, synced to layer timing)
   if (layer.mode === "notes" && layer.subOsc && layer.subOsc > 0.02) {
     const subGain = fmt(Math.min(0.8, layer.subOsc), 2);
-    const subExpr = `note("${cleanPattern}").add(note(${layer.octaveShift * 12 - 12})).s("sine").lpf(280).gain(${subGain})`;
+    let subExpr = `note("${cleanPattern}").add(note(${layer.octaveShift * 12 - 12})).s("sine")`;
+    if (effectiveSpeed < 1) {
+      subExpr += `.slow(${fmt(1 / effectiveSpeed, 2)})`;
+    } else if (effectiveSpeed > 1) {
+      subExpr += `.fast(${fmt(effectiveSpeed, 2)})`;
+    }
+    if (layer.swing && layer.swing > 0) {
+      subExpr += `.swing(${layer.swing})`;
+    }
+    subExpr += `.lpf(280).gain(${subGain})`;
     expr = `stack(${expr}, ${subExpr})`;
   }
 

@@ -41,6 +41,17 @@ describe("Phase 2 audio compiler, sample registry & master bus math", () => {
     expect(expr).toContain('.add(note(-12)).s("sine").lpf(280).gain(0.35)');
     expect(expr).toContain(".orbit(2)");
     expect(expr).toContain(".analyze(1)");
+
+    // Sub-oscillator inherits layer speed / half-time & swing
+    const slowSubLayer = createDefaultLayer(0, {
+      pattern: "d2 f2",
+      speed: 0.5,
+      halfTime: true,
+      swing: 2,
+      subOsc: 0.4,
+    });
+    const slowExpr = compileLayerExpression(slowSubLayer, { forExport: true });
+    expect(slowExpr).toContain('.s("sine").slow(4).swing(2).lpf(280).gain(0.4)');
   });
 
   it("applies A-B bar loop zoom when loopRange targets a subset of loopBars", () => {

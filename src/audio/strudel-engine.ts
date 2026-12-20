@@ -417,7 +417,7 @@ class StrudelEngine {
       error: null,
     });
 
-    await this.evaluateAllEnabledLayers(false);
+    await this.evaluateAllEnabledLayers(false, activeIndices);
     this.applyOrbitGains(track, mults, 0.03);
   }
 
@@ -435,10 +435,16 @@ class StrudelEngine {
       .map((l, idx) => ((mults[l.id] ?? 0) > 0.01 ? idx : -1))
       .filter((idx) => idx >= 0);
 
-    if (this.snapshot.mode === "stopped" || this.snapshot.trackId !== track.id) {
+    const needsRecompile =
+      this.snapshot.mode === "stopped" ||
+      this.snapshot.trackId !== track.id ||
+      this.snapshot.mode === "solo" ||
+      this.snapshot.mode === "cumulative";
+
+    if (needsRecompile) {
       await this.ensureInitialized();
       this.spliceMasterBus(track.masterBus);
-      this.playbackStartMs = performance.now();
+      if (this.playbackStartMs === 0) this.playbackStartMs = performance.now();
       this.emit({
         mode: "adaptive_scrub",
         trackId: track.id,
@@ -446,7 +452,7 @@ class StrudelEngine {
         intensityPct: clamped,
         error: null,
       });
-      await this.evaluateAllEnabledLayers(true);
+      await this.evaluateAllEnabledLayers(false);
       this.applyOrbitGains(track, mults, 0.04);
       return;
     }
