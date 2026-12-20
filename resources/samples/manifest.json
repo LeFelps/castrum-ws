@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "drums": {
+    "RolandTR909": {
+      "bd": "drums/RolandTR909/bd.ogg",
+      "sd": "drums/RolandTR909/sd.ogg",
+      "hh": "drums/RolandTR909/hh.ogg",
+      "oh": "drums/RolandTR909/oh.ogg",
+      "rim": "drums/RolandTR909/rim.ogg",
+      "cp": "drums/RolandTR909/cp.ogg",
+      "cb": "drums/RolandTR909/cb.ogg",
+      "lt": "drums/RolandTR909/lt.ogg",
+      "mt": "drums/RolandTR909/mt.ogg",
+      "ht": "drums/RolandTR909/ht.ogg",
+      "cr": "drums/RolandTR909/cr.ogg",
+      "rd": "drums/RolandTR909/rd.ogg"
+    },
+    "RolandTR808": {
+      "bd": "drums/RolandTR808/bd.ogg",
+      "sd": "drums/RolandTR808/sd.ogg",
+      "hh": "drums/RolandTR808/hh.ogg",
+      "oh": "drums/RolandTR808/oh.ogg",
+      "rim": "drums/RolandTR808/rim.ogg",
+      "cp": "drums/RolandTR808/cp.ogg",
+      "cb": "drums/RolandTR808/cb.ogg",
+      "lt": "drums/RolandTR808/lt.ogg",
+      "mt": "drums/RolandTR808/mt.ogg",
+      "ht": "drums/RolandTR808/ht.ogg",
+      "cr": "drums/RolandTR808/cr.ogg",
+      "rd": "drums/RolandTR808/rd.ogg"
+    },
+    "AkaiLinn": {
+      "bd": "drums/AkaiLinn/bd.ogg",
+      "sd": "drums/AkaiLinn/sd.ogg",
+      "hh": "drums/AkaiLinn/hh.ogg",
+      "oh": "drums/AkaiLinn/oh.ogg",
+      "rim": "drums/AkaiLinn/rim.ogg",
+      "cp": "drums/AkaiLinn/cp.ogg",
+      "cb": "drums/AkaiLinn/cb.ogg",
+      "lt": "drums/AkaiLinn/lt.ogg",
+      "mt": "drums/AkaiLinn/mt.ogg",
+      "ht": "drums/AkaiLinn/ht.ogg",
+      "cr": "drums/AkaiLinn/cr.ogg",
+      "rd": "drums/AkaiLinn/rd.ogg"
+    },
+    "RolandTR707": {
+      "bd": "drums/RolandTR707/bd.ogg",
+      "sd": "drums/RolandTR707/sd.ogg",
+      "hh": "drums/RolandTR707/hh.ogg",
+      "oh": "drums/RolandTR707/oh.ogg",
+      "rim": "drums/RolandTR707/rim.ogg",
+      "cp": "drums/RolandTR707/cp.ogg",
+      "cb": "drums/RolandTR707/cb.ogg",
+      "lt": "drums/RolandTR707/lt.ogg",
+      "mt": "drums/RolandTR707/mt.ogg",
+      "ht": "drums/RolandTR707/ht.ogg",
+      "cr": "drums/RolandTR707/cr.ogg",
+      "rd": "drums/RolandTR707/rd.ogg"
+    },
+    "ViscoSpaceDrum": {
+      "bd": "drums/ViscoSpaceDrum/bd.ogg",
+      "sd": "drums/ViscoSpaceDrum/sd.ogg",
+      "hh": "drums/ViscoSpaceDrum/hh.ogg",
+      "oh": "drums/ViscoSpaceDrum/oh.ogg",
+      "rim": "drums/ViscoSpaceDrum/rim.ogg",
+      "cp": "drums/ViscoSpaceDrum/cp.ogg",
+      "cb": "drums/ViscoSpaceDrum/cb.ogg",
+      "lt": "drums/ViscoSpaceDrum/lt.ogg",
+      "mt": "drums/ViscoSpaceDrum/mt.ogg",
+      "ht": "drums/ViscoSpaceDrum/ht.ogg",
+      "cr": "drums/ViscoSpaceDrum/cr.ogg",
+      "rd": "drums/ViscoSpaceDrum/rd.ogg"
+    },
+    "RolandTR606": {
+      "bd": "drums/RolandTR606/bd.ogg",
+      "sd": "drums/RolandTR606/sd.ogg",
+      "hh": "drums/RolandTR606/hh.ogg",
+      "oh": "drums/RolandTR606/oh.ogg",
+      "rim": "drums/RolandTR606/rim.ogg",
+      "cp": "drums/RolandTR606/cp.ogg",
+      "cb": "drums/RolandTR606/cb.ogg",
+      "lt": "drums/RolandTR606/lt.ogg",
+      "mt": "drums/RolandTR606/mt.ogg",
+      "ht": "drums/RolandTR606/ht.ogg",
+      "cr": "drums/RolandTR606/cr.ogg",
+      "rd": "drums/RolandTR606/rd.ogg"
+    },
+    "OberheimDMX": {
+      "bd": "drums/OberheimDMX/bd.ogg",
+      "sd": "drums/OberheimDMX/sd.ogg",
+      "hh": "drums/OberheimDMX/hh.ogg",
+      "oh": "drums/OberheimDMX/oh.ogg",
+      "rim": "drums/OberheimDMX/rim.ogg",
+      "cp": "drums/OberheimDMX/cp.ogg",
+      "cb": "drums/OberheimDMX/cb.ogg",
+      "lt": "drums/OberheimDMX/lt.ogg",
+      "mt": "drums/OberheimDMX/mt.ogg",
+      "ht": "drums/OberheimDMX/ht.ogg",
+      "cr": "drums/OberheimDMX/cr.ogg",
+      "rd": "drums/OberheimDMX/rd.ogg"
+    }
+  },
+  "melodic": {
+    "sf_piano": {
+      "label": "Acoustic Piano",
+      "notes": {
+        "c2": "melodic/sf_piano/c2.ogg",
+        "f2": "melodic/sf_piano/f2.ogg",
+        "c3": "melodic/sf_piano/c3.ogg",
+        "f3": "melodic/sf_piano/f3.ogg",
+        "c4": "melodic/sf_piano/c4.ogg",
+        "f4": "melodic/sf_piano/f4.ogg",
+        "c5": "melodic/sf_piano/c5.ogg",
+        "f5": "melodic/sf_piano/f5.ogg"
+      }
+    },
+    "sf_strings": {
+      "label": "Chamber Strings",
+      "notes": {
+        "c2": "melodic/sf_strings/c2.ogg",
+        "f2": "melodic/sf_strings/f2.ogg",
+        "c3": "melodic/sf_strings/c3.ogg",
+        "f3": "melodic/sf_strings/f3.ogg",
+        "c4": "melodic/sf_strings/c4.ogg",
+        "f4": "melodic/sf_strings/f4.ogg",
+        "c5": "melodic/sf_strings/c5.ogg"
+      }
+    },
+    "sf_flute": {
+      "label": "Pastoral Flute",
+      "notes": {
+        "c4": "melodic/sf_flute/c4.ogg",
+        "f4": "melodic/sf_flute/f4.ogg",
+        "c5": "melodic/sf_flute/c5.ogg",
+        "f5": "melodic/sf_flute/f5.ogg",
+        "c6": "melodic/sf_flute/c6.ogg"
+      }
+    },
+    "sf_harp": {
+      "label": "Plucked Harp",
+      "notes": {
+        "c3": "melodic/sf_harp/c3.ogg",
+        "f3": "melodic/sf_harp/f3.ogg",
+        "c4": "melodic/sf_harp/c4.ogg",
+        "f4": "melodic/sf_harp/f4.ogg",
+        "c5": "melodic/sf_harp/c5.ogg",
+        "f5": "melodic/sf_harp/f5.ogg"
+      }
+    },
+    "sf_bass": {
+      "label": "Warm Acoustic Bass",
+      "notes": {
+        "c1": "melodic/sf_bass/c1.ogg",
+        "f1": "melodic/sf_bass/f1.ogg",
+        "c2": "melodic/sf_bass/c2.ogg",
+        "f2": "melodic/sf_bass/f2.ogg",
+        "c3": "melodic/sf_bass/c3.ogg"
+      }
+    },
+    "sf_celesta": {
+      "label": "Glass Celesta / Bell",
+      "notes": {
+        "c4": "melodic/sf_celesta/c4.ogg",
+        "f4": "melodic/sf_celesta/f4.ogg",
+        "c5": "melodic/sf_celesta/c5.ogg",
+        "f5": "melodic/sf_celesta/f5.ogg",
+        "c6": "melodic/sf_celesta/c6.ogg"
+      }
+    }
+  }
+}
