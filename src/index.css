@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Dark Pastel Earthy Palette — Warm Basalt, Sage Moss, Terracotta Clay, Ochre Sand & Dusty Heather */
+:root {
+  --background: oklch(0.178 0.012 58);
+  --foreground: oklch(0.915 0.016 78);
+
+  --card: oklch(0.214 0.014 56);
+  --card-foreground: oklch(0.915 0.016 78);
+
+  --popover: oklch(0.238 0.016 56);
+  --popover-foreground: oklch(0.92 0.016 78);
+
+  /* Pastel Sage Moss */
+  --primary: oklch(0.75 0.056 136);
+  --primary-foreground: oklch(0.17 0.018 136);
+
+  /* Warm Peat / Clay Secondary */
+  --secondary: oklch(0.265 0.016 55);
+  --secondary-foreground: oklch(0.895 0.016 76);
+
+  --muted: oklch(0.245 0.014 56);
+  --muted-foreground: oklch(0.68 0.018 68);
+
+  /* Soft Warm Clay Hover Accent */
+  --accent: oklch(0.29 0.022 54);
+  --accent-foreground: oklch(0.93 0.015 78);
+
+  /* Muted Terracotta Rust Destructive */
+  --destructive: oklch(0.64 0.115 32);
+  --destructive-foreground: oklch(0.16 0.014 32);
+
+  --border: oklch(0.305 0.016 56);
+  --input: oklch(0.295 0.016 56);
+  --ring: oklch(0.75 0.056 136);
+  --radius: 0.6rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family:
+      Inter,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family:
+      "JetBrains Mono",
+      "Fira Code",
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Monaco,
+      Consolas,
+      monospace;
+  }
+}
+
+/* Subtle earthy scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: oklch(0.33 0.018 56);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.42 0.024 58);
+}
+
+/* Soft studio surface background pattern */
+.studio-grain {
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(163, 184, 153, 0.065), transparent 42%),
+    radial-gradient(circle at 86% 14%, rgba(212, 149, 126, 0.06), transparent 38%),
+    radial-gradient(circle at 50% 100%, rgba(181, 154, 179, 0.05), transparent 45%);
+}
