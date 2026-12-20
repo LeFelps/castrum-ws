@@ -73,7 +73,11 @@ function computeRecommendedLoopBars(layers) {
     }
     bars = lcm(bars, Math.max(1, slowFactor * altBars));
   }
-  return Math.max(4, Math.min(16, bars));
+  // Keep loop length an exact multiple of the computed cycle LCM within 1..64
+  if (bars < 4) {
+    bars = bars * Math.ceil(4 / bars);
+  }
+  return Math.max(1, Math.min(64, bars));
 }
 
 async function loadLegacyTracks(sourceTsPath) {
@@ -93,9 +97,24 @@ async function loadLegacyTracks(sourceTsPath) {
   return exported;
 }
 
-export async function migrateCatapimbasSoundtrack(sourceTsPath, targetDir) {
+export async function migrateCatapimbasSoundtrack(
+  sourceTsPath,
+  targetDir,
+  options = {}
+) {
   const legacyTracks = await loadLegacyTracks(sourceTsPath);
   const outDir = path.resolve(targetDir);
+
+  if (!options.force) {
+    try {
+      await fs.access(path.join(outDir, "castrum-project.json"));
+      throw new Error(
+        `A Castrum WS project already exists in "${outDir}". Pass --force to overwrite.`
+      );
+    } catch (err) {
+      if (err?.code !== "ENOENT") throw err;
+    }
+  }
 
   await fs.mkdir(path.join(outDir, "tracks"), { recursive: true });
   await fs.mkdir(path.join(outDir, "patterns"), { recursive: true });
@@ -211,11 +230,14 @@ export async function migrateCatapimbasSoundtrack(sourceTsPath, targetDir) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [src, dest] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const force = args.includes("--force");
+  const positional = args.filter((a) => a !== "--force");
+  const [src, dest] = positional;
   if (!src || !dest) {
-    console.error("Usage: node scripts/migrate-catapimbas.mjs <game-tracks.ts> <dest-dir>");
+    console.error("Usage: node scripts/migrate-catapimbas.mjs [--force] <game-tracks.ts> <dest-dir>");
     process.exit(1);
   }
-  const result = await migrateCatapimbasSoundtrack(src, dest);
+  const result = await migrateCatapimbasSoundtrack(src, dest, { force });
   console.log(`Migrated ${result.count} tracks into ${result.outDir}:`, result.trackIds.join(", "));
 }

@@ -6,5 +6,6 @@ export interface MigrationResult {
 
 export function migrateCatapimbasSoundtrack(
   sourceTsPath: string,
-  targetDir: string
+  targetDir: string,
+  options?: { force?: boolean }
 ): Promise<MigrationResult>;
