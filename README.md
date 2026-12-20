@@ -34,3 +34,9 @@ See [PLAN.md](./PLAN.md) for full architecture and roadmap details.
 Run `pnpm build`, `npm ci --prefix scripts/packaging`, then `node scripts/packaging/build.cjs` from the repository root. The package for the current platform appears in `release/`. Packaging tools have a separate lockfile so they can build existing tags.
 
 To publish, create a GitHub release matching the app version and run **Desktop packages** from Actions on `main` with the release tag. It builds the tagged source for Linux (x64 AppImage), Windows (x64 NSIS installer), and macOS (Apple Silicon DMG), then attaches the packages and SHA256SUMS without replacing existing assets. No publisher certificates are configured. Export features that use FFmpeg need `ffmpeg` and `ffprobe` on the app's PATH.
+
+## License
+
+Castrum WS is free software licensed under the [GNU Affero General Public License, version 3 or later](LICENSE) (`AGPL-3.0-or-later`), the same license as [Strudel](https://codeberg.org/uzu/strudel).
+
+The [built-in sample banks](resources/samples/THIRD_PARTY_LICENSES.md) are released under CC0 1.0. Third-party dependencies retain their respective licenses.

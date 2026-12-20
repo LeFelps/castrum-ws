@@ -2,6 +2,7 @@
   "name": "castrum-ws",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "Standalone desktop Strudel music workstation",
   "main": "./out/main/index.js",
   "scripts": {
