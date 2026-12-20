@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, MessageChannelMain, shell } from "electron";
 import { registerAudioExportIpc } from "./ipc/audio-export";
 import { registerProjectFsIpc } from "./ipc/project-fs";
 import { registerSamplesFsIpc } from "./ipc/samples-fs";
@@ -8,6 +8,20 @@ import {
   registerMediaProtocolHandler,
   registerMediaSchemePrivileges,
 } from "./services/protocol";
+
+// Prevent Linux Fontconfig 2.15+ conf.d / FC_FONTATIONS warning spam in Electron child processes
+if (process.platform === "linux") {
+  delete process.env.FC_FONTATIONS;
+  if (!process.env.FONTCONFIG_FILE) {
+    const cleanFontConf = path.resolve(app.getAppPath(), "resources/linux-fonts.conf");
+    if (fs.existsSync(cleanFontConf)) {
+      process.env.FONTCONFIG_FILE = cleanFontConf;
+    }
+  }
+}
+
+// Allow hidden background audio process to start WebAudio without a click inside it
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
 registerMediaSchemePrivileges();
 
@@ -104,7 +118,13 @@ function buildAppMenu(getMainWindow: () => BrowserWindow | null): Menu {
         },
         {
           label: "Redo",
+          accelerator: "CmdOrCtrl+Y",
+          click: () => sendMenuAction(getMainWindow(), "redo"),
+        },
+        {
+          label: "Redo (Alt)",
           accelerator: "CmdOrCtrl+Shift+Z",
+          visible: false,
           click: () => sendMenuAction(getMainWindow(), "redo"),
         },
         { type: "separator" },
@@ -123,8 +143,16 @@ function buildAppMenu(getMainWindow: () => BrowserWindow | null): Menu {
           click: () => sendMenuAction(getMainWindow(), "quick-switcher"),
         },
         { type: "separator" },
-        { role: "reload" },
-        { role: "forceReload" },
+        {
+          label: "Reload",
+          accelerator: "CmdOrCtrl+R",
+          click: () => sendMenuAction(getMainWindow(), "reload"),
+        },
+        {
+          label: "Force Reload",
+          accelerator: "CmdOrCtrl+Shift+R",
+          click: () => sendMenuAction(getMainWindow(), "reload"),
+        },
         { role: "toggleDevTools" },
         { type: "separator" },
         { role: "resetZoom" },
@@ -138,6 +166,69 @@ function buildAppMenu(getMainWindow: () => BrowserWindow | null): Menu {
 }
 
 let mainWindow: BrowserWindow | null = null;
+let audioWindow: BrowserWindow | null = null;
+let mainWindowLoaded = false;
+let audioWindowLoaded = false;
+let allowWindowClose = false;
+
+function connectAudioBridge(): void {
+  if (
+    !mainWindow ||
+    mainWindow.isDestroyed() ||
+    !audioWindow ||
+    audioWindow.isDestroyed() ||
+    !mainWindowLoaded ||
+    !audioWindowLoaded
+  ) {
+    return;
+  }
+  const { port1, port2 } = new MessageChannelMain();
+  mainWindow.webContents.postMessage("castrum:audio-port", null, [port1]);
+  audioWindow.webContents.postMessage("castrum:audio-port", null, [port2]);
+}
+
+function createAudioWindow(): BrowserWindow {
+  audioWindowLoaded = false;
+  const win = new BrowserWindow({
+    show: false,
+    width: 320,
+    height: 200,
+    skipTaskbar: true,
+    webPreferences: {
+      preload: path.join(__dirname, "../preload/index.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      backgroundThrottling: false,
+    },
+  });
+
+  win.webContents.on("did-finish-load", () => {
+    audioWindowLoaded = true;
+    connectAudioBridge();
+  });
+
+  win.on("closed", () => {
+    audioWindowLoaded = false;
+    if (audioWindow === win) {
+      audioWindow = null;
+    }
+  });
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    const audioUrl = new URL(
+      "audio-host.html",
+      process.env.ELECTRON_RENDERER_URL.endsWith("/")
+        ? process.env.ELECTRON_RENDERER_URL
+        : `${process.env.ELECTRON_RENDERER_URL}/`
+    ).toString();
+    void win.loadURL(audioUrl);
+  } else {
+    void win.loadFile(path.join(__dirname, "../renderer/audio-host.html"));
+  }
+
+  return win;
+}
 
 function createMainWindow(): BrowserWindow {
   const bounds = loadWindowBounds();
@@ -148,8 +239,10 @@ function createMainWindow(): BrowserWindow {
     y: bounds.y,
     minWidth: 960,
     minHeight: 620,
-    backgroundColor: "#1b1815",
+    backgroundColor: "#16110e",
     title: "Castrum WS",
+    frame: false,
+    autoHideMenuBar: true,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "../preload/index.js"),
@@ -163,8 +256,41 @@ function createMainWindow(): BrowserWindow {
     win.show();
   });
 
-  win.on("close", () => {
+  win.setMenuBarVisibility(false);
+
+  win.on("maximize", () => {
+    win.webContents.send("castrum:window:maximized-changed", true);
+  });
+
+  win.on("unmaximize", () => {
+    win.webContents.send("castrum:window:maximized-changed", false);
+  });
+
+  win.on("close", (event) => {
     saveWindowBounds(win);
+    if (allowWindowClose || win.webContents.isDestroyed()) {
+      return;
+    }
+    event.preventDefault();
+    win.webContents.send("castrum:window:close-requested");
+  });
+
+  mainWindowLoaded = false;
+  win.webContents.on("did-finish-load", () => {
+    mainWindowLoaded = true;
+    connectAudioBridge();
+  });
+
+  win.on("closed", () => {
+    allowWindowClose = false;
+    mainWindowLoaded = false;
+    if (mainWindow === win) {
+      mainWindow = null;
+    }
+    if (audioWindow && !audioWindow.isDestroyed()) {
+      audioWindow.destroy();
+      audioWindow = null;
+    }
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -201,6 +327,56 @@ function registerCoreIpc(): void {
       mainWindow.setTitle(title);
     }
   });
+
+  ipcMain.handle("castrum:window:confirm-close", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      allowWindowClose = true;
+      mainWindow.close();
+    }
+  });
+
+  ipcMain.handle("castrum:window:minimize", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.minimize();
+    }
+  });
+
+  ipcMain.handle("castrum:window:toggle-maximize", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMaximized()) {
+        mainWindow.unmaximize();
+      } else {
+        mainWindow.maximize();
+      }
+      return mainWindow.isMaximized();
+    }
+    return false;
+  });
+
+  ipcMain.handle("castrum:window:is-maximized", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      return mainWindow.isMaximized();
+    }
+    return false;
+  });
+
+  ipcMain.handle("castrum:window:close", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.close();
+    }
+  });
+
+  ipcMain.handle("castrum:window:toggle-devtools", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.toggleDevTools();
+    }
+  });
+
+  ipcMain.handle("castrum:window:reload", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.reload();
+    }
+  });
 }
 
 app.whenReady().then(() => {
@@ -210,10 +386,12 @@ app.whenReady().then(() => {
   registerSamplesFsIpc(() => mainWindow);
   registerAudioExportIpc();
   Menu.setApplicationMenu(buildAppMenu(() => mainWindow));
+  audioWindow = createAudioWindow();
   mainWindow = createMainWindow();
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
+      audioWindow = createAudioWindow();
       mainWindow = createMainWindow();
     }
   });

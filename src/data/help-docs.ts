@@ -168,6 +168,78 @@ export const HELP_DOCS = {
     vibeTip: "Great for dialing in a single 2-bar fill or chord turnaround.",
     strudelTag: ".zoom()",
   },
+  tabBars: {
+    title: "Bars (Sequential Bars)",
+    strudelTag: "<Bar1 Bar2 ...>",
+    summary:
+      "Each section is one full bar played in vertical order across the loop — Bar 1 plays first, then Bar 2, Bar 3, Bar 4. Drag any section card onto this icon to move it here.",
+    vibeTip:
+      "Ideal for chord progressions and evolving multi-bar melodies.",
+  },
+  tabStack: {
+    title: "Stack (Parallel Lanes)",
+    strudelTag: "lane1, lane2, ...",
+    summary:
+      "Every Stack lane plays simultaneously on top of every bar. Drag any section card onto this icon to layer it in parallel.",
+    vibeTip:
+      "Ideal for parallel drum lanes (Kick + Snare + Hi-Hats) or constant pedal notes.",
+  },
+  tabChain: {
+    title: "Chain (Sub-Bar Sequence)",
+    strudelTag: "part1 part2 ...",
+    summary:
+      "Chain sections play back-to-back inside every single bar, splitting one bar across your steps. Drag any section card onto this icon to sequence it in line.",
+    vibeTip:
+      "Great for splitting a fast arpeggio or bass groove into clean halves.",
+  },
+  sectionCombine: {
+    title: "Move Section Between Tabs",
+    strudelTag: "Bars / Stack / Chain",
+    summary:
+      "Transfers this section into the Bars (bar-by-bar), Stack (parallel every bar), or Chain (split inside each bar) tab.",
+    vibeTip:
+      "Convert a Stack lane into a Bar if you only want it to play on one bar of the loop.",
+  },
+  sectionRepeats: {
+    title: "Section Repeats",
+    strudelTag: "[section]*N",
+    summary:
+      "Repeats this entire section N times inside its rhythmic slot — quickly turning a 2-step motif into a rolling 8th or 16th-note pulse.",
+    vibeTip:
+      "Set Hi-Hat lanes to 2× or 4× repeats while keeping Kick and Snare at 1× for instant propulsion.",
+  },
+  sectionSpeed: {
+    title: "Section Speed",
+    strudelTag: "/2  •  1×  •  *2",
+    summary:
+      "Stretches this section across two bars (½×) or compresses it into double-time (2×) independently from other sections.",
+    vibeTip:
+      "Use ½× on lush chords and 2× on snare/hat fills for dramatic tension.",
+  },
+  sectionDropChance: {
+    title: "Ghost / Drop Chance",
+    strudelTag: "?0.25 / ?0.5",
+    summary:
+      "Adds organic Strudel probability to hits inside this section so notes occasionally drop out like a live drummer or dusty tape.",
+    vibeTip:
+      "25% drop chance on a ghost-rim or sparkle arp lane keeps long loops hypnotic and non-repetitive.",
+  },
+  sectionReverse: {
+    title: "Reverse Section Order",
+    strudelTag: "Reversed Blocks",
+    summary:
+      "Plays this section's icon boxes from right to left without modifying their visual layout.",
+    vibeTip:
+      "Duplicate a melodic arp section, set the copy to Alternate + Reverse for instant call-and-response.",
+  },
+  sectionStutter: {
+    title: "Stutter End Fill",
+    strudelTag: "last*2",
+    summary:
+      "Doubles the final hit of the section into a quick roll/stutter right before the next bar lands.",
+    vibeTip:
+      "Classic breakbeat turnaround trick on a Snare or Rimshot lane.",
+  },
 } as const satisfies Record<string, HelpDoc>;
 
 export type HelpDocKey = keyof typeof HELP_DOCS;

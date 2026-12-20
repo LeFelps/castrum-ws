@@ -36,6 +36,7 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve(__dirname, "index.html"),
+          audioHost: resolve(__dirname, "audio-host.html"),
         },
       },
     },

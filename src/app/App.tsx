@@ -1,7 +1,9 @@
 import * as React from "react";
 import { strudelEngine, type PlaybackSnapshot } from "@/audio/strudel-engine";
-import { castrumApi } from "@/bridge/castrum-api";
+import { castrumApi, isElectronRuntime } from "@/bridge/castrum-api";
+import { NewProjectDialog } from "@/app/NewProjectDialog";
 import { UnsavedChangesDialog } from "@/app/UnsavedChangesDialog";
+import { AppTitleBar } from "@/components/AppTitleBar";
 import { ExportAudioDialog } from "@/features/export/ExportAudioDialog";
 import { LauncherView } from "@/features/launcher/LauncherView";
 import { ProjectOverview } from "@/features/project/ProjectOverview";
@@ -30,6 +32,8 @@ export function App() {
     selectedTrackId,
     dirtyTrackIds,
     loadRecentProjects,
+    openProject,
+    createProject,
     selectTrack,
     saveTrack,
     saveAllDirty,
@@ -38,7 +42,8 @@ export function App() {
     closeProject,
   } = useProjectStore();
 
-  const { resetForTrack, commitEdit, undo, redo } = useTrackHistoryStore();
+  const { past, future, resetForTrack, clearHistory, commitEdit, undo, redo } =
+    useTrackHistoryStore();
 
   const [playback, setPlayback] = React.useState<PlaybackSnapshot>(() =>
     strudelEngine.getSnapshot()
@@ -46,6 +51,7 @@ export function App() {
   const [monitorVolume, setMonitorVolume] = React.useState(0.85);
   const [quickSwitcherOpen, setQuickSwitcherOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [newProjectOpen, setNewProjectOpen] = React.useState(false);
   const [pendingAction, setPendingAction] = React.useState<{
     label: string;
     run: () => void;
@@ -103,10 +109,57 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [projectDir, selectedTrack, dirtyTrackIds]);
 
+  const guardDirty = React.useCallback(
+    (label: string, run: () => void) => {
+      if (dirtyTrackIds.size > 0) {
+        setPendingAction({ label, run });
+      } else {
+        run();
+      }
+    },
+    [dirtyTrackIds]
+  );
+
+  const handleOpenProject = React.useCallback(() => {
+    guardDirty("opening another project", () => {
+      void (async () => {
+        const dir = await castrumApi.pickDirectory("Open Castrum WS Project Folder");
+        if (!dir) return;
+        strudelEngine.stop();
+        await openProject(dir);
+      })();
+    });
+  }, [guardDirty, openProject]);
+
+  const handleNewProject = React.useCallback(() => {
+    guardDirty("creating a new project", () => {
+      setNewProjectOpen(true);
+    });
+  }, [guardDirty]);
+
+  const handleDiscardAll = React.useCallback(async () => {
+    if (dirtyTrackIds.size === 0) return;
+    await discardDirty();
+    clearHistory();
+  }, [dirtyTrackIds, discardDirty, clearHistory]);
+
+  const handleReloadWindow = React.useCallback(() => {
+    guardDirty("reloading the window", () => {
+      strudelEngine.stop();
+      void castrumApi.reloadWindow();
+    });
+  }, [guardDirty]);
+
   // Electron native menu actions
   React.useEffect(() => {
     return castrumApi.onMenuAction((action) => {
-      if (action === "save") {
+      if (action === "new-project") {
+        handleNewProject();
+      } else if (action === "open-project") {
+        handleOpenProject();
+      } else if (action === "reload") {
+        handleReloadWindow();
+      } else if (action === "save") {
         if (selectedTrackId) void saveTrack(selectedTrackId);
         else void saveAllDirty();
       } else if (action === "undo") {
@@ -119,7 +172,17 @@ export function App() {
         setExportOpen(true);
       }
     });
-  }, [selectedTrackId, project, saveTrack, saveAllDirty, undo, redo]);
+  }, [
+    selectedTrackId,
+    project,
+    handleNewProject,
+    handleOpenProject,
+    handleReloadWindow,
+    saveTrack,
+    saveAllDirty,
+    undo,
+    redo,
+  ]);
 
   // Global DAW keyboard shortcuts
   React.useEffect(() => {
@@ -149,6 +212,12 @@ export function App() {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
+        return;
+      }
+
+      if (mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
         return;
       }
 
@@ -198,6 +267,22 @@ export function App() {
 
   // Guard window close when dirty
   React.useEffect(() => {
+    if (isElectronRuntime()) {
+      return castrumApi.onCloseRequested(() => {
+        if (dirtyTrackIds.size > 0) {
+          setPendingAction({
+            label: "closing Castrum WS",
+            run: () => {
+              strudelEngine.stop();
+              void castrumApi.confirmClose();
+            },
+          });
+        } else {
+          strudelEngine.stop();
+          void castrumApi.confirmClose();
+        }
+      });
+    }
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (dirtyTrackIds.size > 0) {
         e.preventDefault();
@@ -208,53 +293,73 @@ export function App() {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [dirtyTrackIds]);
 
-  const guardDirty = (label: string, run: () => void) => {
-    if (dirtyTrackIds.size > 0) {
-      setPendingAction({ label, run });
-    } else {
-      run();
-    }
-  };
-
-  if (!project) {
-    return <LauncherView />;
-  }
-
   return (
-    <>
-      {selectedTrack ? (
-        <WorkstationView
-          track={selectedTrack}
-          groups={project.groups}
-          customSamples={samples}
-          isDirty={dirtyTrackIds.has(selectedTrack.id)}
-          playback={playback}
-          monitorVolume={monitorVolume}
-          onBackToProject={() => {
-            strudelEngine.stop();
-            selectTrack(null);
-          }}
-          onSaveTrack={() => void saveTrack(selectedTrack.id)}
-          onOpenQuickSwitcher={() => setQuickSwitcherOpen(true)}
-          onOpenExportDialog={() => setExportOpen(true)}
-          onChangeMonitorVolume={(vol) => {
-            setMonitorVolume(vol);
-            strudelEngine.setMonitorVolume(vol);
-          }}
-        />
-      ) : (
-        <ProjectOverview
-          onRequestCloseProject={() =>
-            guardDirty("switching projects", () => {
-              strudelEngine.stop();
-              closeProject();
-            })
-          }
-          onOpenBatchExport={() => setExportOpen(true)}
-        />
-      )}
+    <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
+      <AppTitleBar
+        projectName={project?.name ?? null}
+        trackTitle={selectedTrack?.title ?? null}
+        dirtyCount={dirtyTrackIds.size}
+        canUndo={past.length > 0}
+        canRedo={future.length > 0}
+        hasProject={project !== null}
+        onNewProject={handleNewProject}
+        onOpenProject={handleOpenProject}
+        onSave={() => {
+          if (selectedTrackId) void saveTrack(selectedTrackId);
+          else void saveAllDirty();
+        }}
+        onExport={() => {
+          if (project) setExportOpen(true);
+        }}
+        onUndo={undo}
+        onRedo={redo}
+        onDiscardAll={() => void handleDiscardAll()}
+        onQuickSwitcher={() => {
+          if (project) setQuickSwitcherOpen(true);
+        }}
+        onReloadWindow={handleReloadWindow}
+      />
 
-      {projectDir && (
+      <div className="min-h-0 flex-1 overflow-hidden">
+        {!project ? (
+          <LauncherView />
+        ) : selectedTrack ? (
+          <WorkstationView
+            track={selectedTrack}
+            groups={project.groups}
+            customSamples={samples}
+            isDirty={dirtyTrackIds.has(selectedTrack.id)}
+            dirtyCount={dirtyTrackIds.size}
+            playback={playback}
+            monitorVolume={monitorVolume}
+            onBackToProject={() => {
+              strudelEngine.stop();
+              selectTrack(null);
+            }}
+            onSaveTrack={() => void saveTrack(selectedTrack.id)}
+            onDiscardAll={() => void handleDiscardAll()}
+            onOpenQuickSwitcher={() => setQuickSwitcherOpen(true)}
+            onOpenExportDialog={() => setExportOpen(true)}
+            onChangeMonitorVolume={(vol) => {
+              setMonitorVolume(vol);
+              strudelEngine.setMonitorVolume(vol);
+            }}
+          />
+        ) : (
+          <ProjectOverview
+            onRequestCloseProject={() =>
+              guardDirty("switching projects", () => {
+                strudelEngine.stop();
+                closeProject();
+              })
+            }
+            onDiscardAll={() => void handleDiscardAll()}
+            onOpenBatchExport={() => setExportOpen(true)}
+          />
+        )}
+      </div>
+
+      {project && projectDir && (
         <ExportAudioDialog
           open={exportOpen}
           onOpenChange={setExportOpen}
@@ -266,15 +371,26 @@ export function App() {
         />
       )}
 
-      <QuickSwitcherModal
-        open={quickSwitcherOpen}
-        onOpenChange={setQuickSwitcherOpen}
-        tracks={tracks}
-        groups={project.groups}
-        activeTrackId={selectedTrackId}
-        onSelectTrack={(id) => {
+      {project && (
+        <QuickSwitcherModal
+          open={quickSwitcherOpen}
+          onOpenChange={setQuickSwitcherOpen}
+          tracks={tracks}
+          groups={project.groups}
+          activeTrackId={selectedTrackId}
+          onSelectTrack={(id) => {
+            strudelEngine.stop();
+            selectTrack(id);
+          }}
+        />
+      )}
+
+      <NewProjectDialog
+        open={newProjectOpen}
+        onOpenChange={setNewProjectOpen}
+        onCreate={async (dirPath, name, description) => {
           strudelEngine.stop();
-          selectTrack(id);
+          await createProject(dirPath, { name, description });
         }}
       />
 
@@ -290,12 +406,13 @@ export function App() {
         }}
         onDiscardAndContinue={async () => {
           await discardDirty();
+          clearHistory();
           const fn = pendingAction?.run;
           setPendingAction(null);
           fn?.();
         }}
         onCancel={() => setPendingAction(null)}
       />
-    </>
+    </div>
   );
 }

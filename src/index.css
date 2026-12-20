@@ -26,39 +26,39 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Dark Pastel Earthy Palette — Warm Basalt, Sage Moss, Terracotta Clay, Ochre Sand & Dusty Heather */
+/* High-Contrast Ember Theme (T3 Code Ember-inspired: warm charcoal, crisp ivory, glowing ember orange) */
 :root {
-  --background: oklch(0.178 0.012 58);
-  --foreground: oklch(0.915 0.016 78);
+  --background: oklch(0.165 0.014 38);
+  --foreground: oklch(0.955 0.012 72);
 
-  --card: oklch(0.214 0.014 56);
-  --card-foreground: oklch(0.915 0.016 78);
+  --card: oklch(0.222 0.017 38);
+  --card-foreground: oklch(0.955 0.012 72);
 
-  --popover: oklch(0.238 0.016 56);
-  --popover-foreground: oklch(0.92 0.016 78);
+  --popover: oklch(0.252 0.019 38);
+  --popover-foreground: oklch(0.96 0.012 72);
 
-  /* Pastel Sage Moss */
-  --primary: oklch(0.75 0.056 136);
-  --primary-foreground: oklch(0.17 0.018 136);
+  /* Glowing Ember Orange-Amber */
+  --primary: oklch(0.73 0.158 44);
+  --primary-foreground: oklch(0.14 0.018 36);
 
-  /* Warm Peat / Clay Secondary */
-  --secondary: oklch(0.265 0.016 55);
-  --secondary-foreground: oklch(0.895 0.016 76);
+  /* Elevated Warm Charcoal Secondary */
+  --secondary: oklch(0.278 0.02 38);
+  --secondary-foreground: oklch(0.935 0.014 70);
 
-  --muted: oklch(0.245 0.014 56);
-  --muted-foreground: oklch(0.68 0.018 68);
+  --muted: oklch(0.25 0.017 38);
+  --muted-foreground: oklch(0.755 0.018 58);
 
-  /* Soft Warm Clay Hover Accent */
-  --accent: oklch(0.29 0.022 54);
-  --accent-foreground: oklch(0.93 0.015 78);
+  /* Warm Ember Hover Surface */
+  --accent: oklch(0.315 0.028 40);
+  --accent-foreground: oklch(0.97 0.012 72);
 
-  /* Muted Terracotta Rust Destructive */
-  --destructive: oklch(0.64 0.115 32);
-  --destructive-foreground: oklch(0.16 0.014 32);
+  /* High-Contrast Ember Crimson Destructive */
+  --destructive: oklch(0.65 0.19 25);
+  --destructive-foreground: oklch(0.98 0.008 40);
 
-  --border: oklch(0.305 0.016 56);
-  --input: oklch(0.295 0.016 56);
-  --ring: oklch(0.75 0.056 136);
+  --border: oklch(0.36 0.022 40);
+  --input: oklch(0.345 0.022 40);
+  --ring: oklch(0.73 0.158 44);
   --radius: 0.6rem;
 }
 
@@ -98,7 +98,16 @@
   }
 }
 
-/* Subtle earthy scrollbars */
+/* Integrated frameless window titlebar drag regions */
+.titlebar-drag {
+  -webkit-app-region: drag;
+}
+
+.titlebar-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Warm ember scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -109,18 +118,63 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: oklch(0.33 0.018 56);
+  background: oklch(0.38 0.024 40);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.42 0.024 58);
+  background: oklch(0.5 0.045 42);
 }
 
-/* Soft studio surface background pattern */
+/* Subtle warm ember ambient glow */
 .studio-grain {
   background-image:
-    radial-gradient(circle at 18% 0%, rgba(163, 184, 153, 0.065), transparent 42%),
-    radial-gradient(circle at 86% 14%, rgba(212, 149, 126, 0.06), transparent 38%),
-    radial-gradient(circle at 50% 100%, rgba(181, 154, 179, 0.05), transparent 45%);
+    radial-gradient(circle at 16% 0%, rgba(232, 122, 77, 0.09), transparent 44%),
+    radial-gradient(circle at 86% 12%, rgba(232, 180, 90, 0.07), transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(196, 142, 192, 0.05), transparent 45%);
+}
+
+/* Zero-rerender Pattern Studio live playhead highlights (toggled via data-playing DOM attribute) */
+[data-studio-tab] .studio-tab-dot {
+  opacity: 0;
+  transition: opacity 80ms ease-out;
+}
+[data-studio-tab][data-playing="true"] .studio-tab-dot {
+  opacity: 1;
+}
+
+[data-studio-section][data-playing="true"] {
+  border-color: var(--sec-hex) !important;
+  box-shadow: 0 0 0 1px var(--sec-border), 0 4px 18px var(--sec-soft) !important;
+}
+[data-studio-section][data-playing="true"] .studio-sec-badge {
+  background-color: var(--sec-hex) !important;
+  color: #181411 !important;
+}
+[data-studio-section] .studio-sec-dot {
+  display: none;
+}
+[data-studio-section][data-playing="true"] .studio-sec-dot {
+  display: inline-block;
+}
+
+[data-studio-block][data-playing="true"] {
+  transform: scale(1.03);
+  z-index: 10;
+  border-color: var(--blk-hex) !important;
+  background-color: var(--blk-hex) !important;
+  color: #181411 !important;
+  box-shadow: 0 0 14px var(--blk-border) !important;
+}
+[data-studio-block][data-playing="true"] .studio-blk-label {
+  color: #181411 !important;
+}
+[data-studio-block][data-rest="true"][data-playing="true"] {
+  border-color: #ebe3d6 !important;
+  background-color: rgba(235, 227, 214, 0.16) !important;
+  color: #ebe3d6 !important;
+  box-shadow: 0 0 14px rgba(235, 227, 214, 0.3) !important;
+}
+[data-studio-block][data-rest="true"][data-playing="true"] .studio-blk-label {
+  color: #ebe3d6 !important;
 }

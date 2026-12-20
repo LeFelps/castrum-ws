@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Play, Repeat, Sliders, Square, Volume2 } from "lucide-react";
+import { Activity, Play, Repeat, Sliders, Square, Volume2 } from "lucide-react";
 import { strudelEngine, type PlaybackSnapshot } from "@/audio/strudel-engine";
 import { InfoHover } from "@/components/InfoHover";
 import { MasterMeter } from "@/components/MasterMeter";
@@ -18,6 +18,9 @@ interface TransportFooterProps {
   onChangeMonitorVolume: (vol: number) => void;
   onCommitTrackPatch: (patch: Partial<TrackDocument>) => void;
   onOpenMasterBus: () => void;
+  showIntensityToggle?: boolean;
+  intensityOpen?: boolean;
+  onToggleIntensity?: () => void;
 }
 
 export function TransportFooter({
@@ -29,6 +32,9 @@ export function TransportFooter({
   onChangeMonitorVolume,
   onCommitTrackPatch,
   onOpenMasterBus,
+  showIntensityToggle,
+  intensityOpen,
+  onToggleIntensity,
 }: TransportFooterProps) {
   const isPlayingThisTrack =
     playback.mode !== "stopped" && playback.trackId === track.id;
@@ -154,16 +160,37 @@ export function TransportFooter({
             />
           </div>
 
-          <Input
-            value={track.musicalKey}
-            onChange={(e) => onCommitTrackPatch({ musicalKey: e.target.value })}
-            aria-label="Musical key"
-            className="h-8 w-28 font-mono text-xs"
-          />
+          <div
+            className="flex items-center gap-1.5 rounded-md border border-border/70 bg-background/40 px-2 py-1"
+            title="Track musical key / scale (sets recommended notes & chords in Pattern Studio)"
+          >
+            <span className="text-[10px] font-medium text-muted-foreground">KEY</span>
+            <Input
+              value={track.musicalKey}
+              onChange={(e) => onCommitTrackPatch({ musicalKey: e.target.value })}
+              aria-label="Musical key"
+              className="h-6 w-36 border-0 bg-transparent px-1 font-mono text-xs focus-visible:ring-0"
+            />
+          </div>
         </div>
 
-        {/* Right: Master Bus + Meter + Monitor Vol */}
+        {/* Right: Intensity + Master Bus + Meter + Monitor Vol */}
         <div className="flex items-center gap-2.5">
+          {showIntensityToggle && onToggleIntensity && (
+            <Button
+              size="sm"
+              variant={intensityOpen ? "secondary" : "outline"}
+              onClick={onToggleIntensity}
+              title={
+                intensityOpen
+                  ? "Hide escalation bar"
+                  : "Show escalation bar"
+              }
+            >
+              <Activity className="h-3.5 w-3.5 text-primary" />
+              Escalation
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={onOpenMasterBus}>
             <Sliders className="h-3.5 w-3.5 text-primary" />
             Master Bus

@@ -20,6 +20,7 @@ import {
   Download,
   Plus,
   Redo2,
+  RotateCcw,
   Save,
   Search,
   Settings,
@@ -31,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { StrudelCodeDialog } from "@/features/export/StrudelCodeDialog";
 import { LayerEditorCard } from "@/features/layer-card/LayerEditorCard";
 import { PatternStudioDialog } from "@/features/pattern-studio/PatternStudioDialog";
+import { useProjectStore } from "@/stores/project-store";
 import { useTrackHistoryStore } from "@/stores/track-history-store";
 import type { ProjectGroup, ProjectSamplesManifest } from "@/types/project";
 import {
@@ -48,10 +50,12 @@ interface WorkstationViewProps {
   groups: ProjectGroup[];
   customSamples: ProjectSamplesManifest;
   isDirty: boolean;
+  dirtyCount: number;
   playback: PlaybackSnapshot;
   monitorVolume: number;
   onBackToProject: () => void;
   onSaveTrack: () => void;
+  onDiscardAll: () => void;
   onOpenQuickSwitcher: () => void;
   onOpenExportDialog?: () => void;
   onChangeMonitorVolume: (vol: number) => void;
@@ -62,21 +66,29 @@ export function WorkstationView({
   groups,
   customSamples,
   isDirty,
+  dirtyCount,
   playback,
   monitorVolume,
   onBackToProject,
   onSaveTrack,
+  onDiscardAll,
   onOpenQuickSwitcher,
   onOpenExportDialog,
   onChangeMonitorVolume,
 }: WorkstationViewProps) {
+  const { patterns, saveCustomPattern, deleteCustomPattern } =
+    useProjectStore();
   const { past, future, commitEdit, previewEdit, commitPreview, undo, redo } =
     useTrackHistoryStore();
+
+  const trackRef = React.useRef(track);
+  trackRef.current = track;
 
   const [collapsedIds, setCollapsedIds] = React.useState<Set<string>>(new Set());
   const [draggingLayerId, setDraggingLayerId] = React.useState<string | null>(null);
   const [studioLayerId, setStudioLayerId] = React.useState<string | null>(null);
   const [masterBusOpen, setMasterBusOpen] = React.useState(false);
+  const [intensityOpen, setIntensityOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [codeOpen, setCodeOpen] = React.useState(false);
 
@@ -200,7 +212,7 @@ export function WorkstationView({
               className="h-8 w-8"
               disabled={future.length === 0}
               onClick={redo}
-              title="Redo (Ctrl+Shift+Z)"
+              title="Redo (Ctrl+Y)"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </Button>
@@ -237,6 +249,19 @@ export function WorkstationView({
               <Settings className="h-3.5 w-3.5" />
             </Button>
 
+            {dirtyCount > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-destructive/40 text-destructive hover:bg-destructive/15 hover:text-destructive"
+                onClick={onDiscardAll}
+                title="Discard all unsaved changes and reload from disk"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Discard All
+              </Button>
+            )}
+
             <Button
               size="sm"
               disabled={!isDirty}
@@ -272,6 +297,7 @@ export function WorkstationView({
               <div className="space-y-3">
                 {track.layers.map((layer, index) => {
                   const isPlayingLayer =
+                    studioLayerId === null &&
                     isThisTrackPlaying &&
                     playback.activeLayerIndices.includes(index);
                   const isSoloLayer =
@@ -299,9 +325,11 @@ export function WorkstationView({
                       }
                       onPreviewUpdate={(patch) => updateLayerPreview(layer.id, patch)}
                       onCommitUpdate={(patch) => updateLayerCommit(layer.id, patch)}
-                      onPlaySolo={() => void strudelEngine.playSolo(track, index)}
+                      onPlaySolo={() =>
+                        void strudelEngine.playSolo(trackRef.current, index)
+                      }
                       onPlayCumulative={() =>
-                        void strudelEngine.playCumulative(track, index)
+                        void strudelEngine.playCumulative(trackRef.current, index)
                       }
                       onStop={() => strudelEngine.stop()}
                       onDuplicate={() => handleDuplicateLayer(index)}
@@ -335,11 +363,12 @@ export function WorkstationView({
         </div>
       </main>
 
-      {/* Collapsible Visual Adaptive Intensity Bar (only when Adaptive Mode is on) */}
-      {track.adaptive.enabled && (
+      {/* Collapsible Visual Adaptive Intensity Bar (only when Adaptive Mode is on & expanded) */}
+      {track.adaptive.enabled && intensityOpen && (
         <AdaptiveIntensityBar
           track={track}
           playback={playback}
+          onCollapse={() => setIntensityOpen(false)}
           onPlayEscalation={() => void strudelEngine.playEscalation(track)}
           onPlayFullMix={() => void strudelEngine.playTrack(track)}
           onScrubIntensity={(pct) => void strudelEngine.setAdaptiveIntensity(track, pct)}
@@ -359,6 +388,9 @@ export function WorkstationView({
         onChangeMonitorVolume={onChangeMonitorVolume}
         onCommitTrackPatch={commitTrackPatch}
         onOpenMasterBus={() => setMasterBusOpen(true)}
+        showIntensityToggle={track.adaptive.enabled}
+        intensityOpen={intensityOpen}
+        onToggleIntensity={() => setIntensityOpen((v) => !v)}
       />
 
       {/* Drawers & Modals */}
@@ -404,20 +436,37 @@ export function WorkstationView({
           open={true}
           onOpenChange={(next) => !next && setStudioLayerId(null)}
           layer={studioLayer}
+          allLayers={track.layers}
+          layerIndex={Math.max(0, studioLayerIdx)}
+          trackId={track.id}
+          bpm={track.bpm}
           musicalKey={track.musicalKey}
-          customSamples={customSamples}
-          isPlaying={isThisTrackPlaying}
-          onPlayPreview={() =>
-            void strudelEngine.playSolo(track, Math.max(0, studioLayerIdx))
-          }
-          onStopPreview={() => strudelEngine.stop()}
-          onCommitPattern={(pattern, sections) =>
+          playback={playback}
+          savedCustomPatterns={patterns}
+          onChangePattern={(pattern, patternName, studioSections) =>
             updateLayerCommit(studioLayer.id, {
               pattern,
-              studioSections: sections,
+              patternName: patternName ?? studioLayer.patternName,
+              studioSections,
               studioSectionsPattern: pattern,
             })
           }
+          onSaveCustomPattern={(name, pattern) =>
+            void saveCustomPattern(name, studioLayer.mode, pattern)
+          }
+          onDeleteCustomPattern={(id) => void deleteCustomPattern(id)}
+          onPlayCustomLayers={(indices) =>
+            void strudelEngine.playCustomLayers(track, indices)
+          }
+          onPlaySection={(section, allSections) =>
+            void strudelEngine.playSectionPreview(
+              track,
+              Math.max(0, studioLayerIdx),
+              section,
+              allSections
+            )
+          }
+          onStop={() => strudelEngine.stop()}
         />
       )}
     </div>

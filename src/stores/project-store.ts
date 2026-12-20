@@ -67,6 +67,8 @@ interface ProjectState {
 
   updateProject: (patch: Partial<CastrumProject>) => Promise<void>;
   updateGroups: (groups: ProjectGroup[]) => Promise<void>;
+  saveCustomPattern: (name: string, mode: "notes" | "drums", pattern: string) => Promise<void>;
+  deleteCustomPattern: (id: string) => Promise<void>;
   importSample: (sourceFilePath: string, opts: ImportSampleRequest) => Promise<void>;
   removeSample: (sampleId: string) => Promise<void>;
 
@@ -306,6 +308,29 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   updateGroups: async (groups) => {
     await get().updateProject({ groups });
+  },
+
+  saveCustomPattern: async (name, mode, pattern) => {
+    const { projectDir, patterns } = get();
+    if (!projectDir) return;
+    const entry: SavedCustomPattern = {
+      id: `pat-${Date.now().toString(36)}`,
+      name: name.trim() || "Custom Pattern",
+      mode,
+      pattern,
+      createdAt: Date.now(),
+    };
+    const next = [entry, ...patterns];
+    set({ patterns: next });
+    await castrumApi.savePatternLibrary(projectDir, next);
+  },
+
+  deleteCustomPattern: async (id) => {
+    const { projectDir, patterns } = get();
+    if (!projectDir) return;
+    const next = patterns.filter((p) => p.id !== id);
+    set({ patterns: next });
+    await castrumApi.savePatternLibrary(projectDir, next);
   },
 
   importSample: async (sourceFilePath, opts) => {

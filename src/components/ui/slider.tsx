@@ -6,8 +6,9 @@ const Slider = React.forwardRef<
   React.ComponentRef<typeof SliderPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
     accentColor?: string;
+    squareTrack?: boolean;
   }
->(({ className, accentColor, ...props }, ref) => (
+>(({ className, accentColor, squareTrack = false, ...props }, ref) => (
   <SliderPrimitive.Root
     ref={ref}
     className={cn(
@@ -16,9 +17,17 @@ const Slider = React.forwardRef<
     )}
     {...props}
   >
-    <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-secondary">
+    <SliderPrimitive.Track
+      className={cn(
+        "relative h-1.5 w-full grow overflow-hidden bg-secondary",
+        squareTrack ? "rounded-none" : "rounded-full"
+      )}
+    >
       <SliderPrimitive.Range
-        className="absolute h-full rounded-full bg-primary"
+        className={cn(
+          "absolute h-full bg-primary",
+          squareTrack ? "rounded-none" : "rounded-full"
+        )}
         style={accentColor ? { backgroundColor: accentColor } : undefined}
       />
     </SliderPrimitive.Track>

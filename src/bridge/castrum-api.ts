@@ -47,6 +47,46 @@ export const castrumApi: CastrumBridge = {
     if (window.castrum) return window.castrum.setWindowTitle(title);
     document.title = title;
   },
+  confirmClose: async () => {
+    if (window.castrum?.confirmClose) return window.castrum.confirmClose();
+    window.close();
+  },
+  minimizeWindow: async () => {
+    if (window.castrum?.minimizeWindow) return window.castrum.minimizeWindow();
+  },
+  toggleMaximizeWindow: async () => {
+    if (window.castrum?.toggleMaximizeWindow) {
+      return window.castrum.toggleMaximizeWindow();
+    }
+    return false;
+  },
+  isWindowMaximized: async () => {
+    if (window.castrum?.isWindowMaximized) {
+      return window.castrum.isWindowMaximized();
+    }
+    return false;
+  },
+  closeWindow: async () => {
+    if (window.castrum?.closeWindow) return window.castrum.closeWindow();
+    window.close();
+  },
+  toggleDevTools: async () => {
+    if (window.castrum?.toggleDevTools) return window.castrum.toggleDevTools();
+  },
+  reloadWindow: async () => {
+    if (window.castrum?.reloadWindow) return window.castrum.reloadWindow();
+    window.location.reload();
+  },
+  onCloseRequested: (handler) => {
+    if (window.castrum?.onCloseRequested) return window.castrum.onCloseRequested(handler);
+    return () => {};
+  },
+  onMaximizedChanged: (handler) => {
+    if (window.castrum?.onMaximizedChanged) {
+      return window.castrum.onMaximizedChanged(handler);
+    }
+    return () => {};
+  },
   onMenuAction: (handler) => {
     if (window.castrum) return window.castrum.onMenuAction(handler);
     return () => {};

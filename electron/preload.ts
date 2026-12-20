@@ -30,7 +30,8 @@ export type MenuAction =
   | "export"
   | "undo"
   | "redo"
-  | "quick-switcher";
+  | "quick-switcher"
+  | "reload";
 
 export interface CreateProjectRequest {
   name: string;
@@ -50,6 +51,15 @@ export interface CastrumBridge {
   getAppInfo: () => Promise<AppInfo>;
   openExternal: (url: string) => Promise<void>;
   setWindowTitle: (title: string) => Promise<void>;
+  confirmClose: () => Promise<void>;
+  minimizeWindow: () => Promise<void>;
+  toggleMaximizeWindow: () => Promise<boolean>;
+  isWindowMaximized: () => Promise<boolean>;
+  closeWindow: () => Promise<void>;
+  toggleDevTools: () => Promise<void>;
+  reloadWindow: () => Promise<void>;
+  onCloseRequested: (handler: () => void) => () => void;
+  onMaximizedChanged: (handler: (maximized: boolean) => void) => () => void;
   onMenuAction: (handler: (action: MenuAction) => void) => () => void;
 
   // Project & Track Filesystem
@@ -115,6 +125,27 @@ const api: CastrumBridge = {
   getAppInfo: () => ipcRenderer.invoke("castrum:app-info"),
   openExternal: (url) => ipcRenderer.invoke("castrum:open-external", url),
   setWindowTitle: (title) => ipcRenderer.invoke("castrum:window:set-title", title),
+  confirmClose: () => ipcRenderer.invoke("castrum:window:confirm-close"),
+  minimizeWindow: () => ipcRenderer.invoke("castrum:window:minimize"),
+  toggleMaximizeWindow: () => ipcRenderer.invoke("castrum:window:toggle-maximize"),
+  isWindowMaximized: () => ipcRenderer.invoke("castrum:window:is-maximized"),
+  closeWindow: () => ipcRenderer.invoke("castrum:window:close"),
+  toggleDevTools: () => ipcRenderer.invoke("castrum:window:toggle-devtools"),
+  reloadWindow: () => ipcRenderer.invoke("castrum:window:reload"),
+  onCloseRequested: (handler) => {
+    const listener = () => {
+      handler();
+    };
+    ipcRenderer.on("castrum:window:close-requested", listener);
+    return () => ipcRenderer.removeListener("castrum:window:close-requested", listener);
+  },
+  onMaximizedChanged: (handler) => {
+    const listener = (_event: Electron.IpcRendererEvent, maximized: boolean) => {
+      handler(Boolean(maximized));
+    };
+    ipcRenderer.on("castrum:window:maximized-changed", listener);
+    return () => ipcRenderer.removeListener("castrum:window:maximized-changed", listener);
+  },
   onMenuAction: (handler) => {
     const listener = (_event: Electron.IpcRendererEvent, action: MenuAction) => {
       handler(action);
@@ -174,3 +205,11 @@ const api: CastrumBridge = {
 };
 
 contextBridge.exposeInMainWorld("castrum", api);
+
+// Forward the native MessagePort connecting UI <-> dedicated hidden audio process
+ipcRenderer.on("castrum:audio-port", (event) => {
+  const [port] = event.ports;
+  if (port) {
+    window.postMessage("castrum:audio-port", "*", [port]);
+  }
+});
