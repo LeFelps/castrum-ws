@@ -1,3 +1,4 @@
+import type { UpdateChannel, UpdateState } from "./services/updates";
 import { contextBridge, ipcRenderer } from "electron";
 import type { SoundtrackManifest } from "../src/types/manifest";
 import type {
@@ -48,6 +49,10 @@ export interface ImportSampleRequest {
 }
 
 export interface CastrumBridge {
+  getUpdateState: () => Promise<UpdateState>;
+  checkUpdates: (channel?: UpdateChannel) => Promise<void>;
+  installUpdate: () => Promise<void>;
+  onUpdate: (handler: (state: UpdateState) => void) => () => void;
   getAppInfo: () => Promise<AppInfo>;
   openExternal: (url: string) => Promise<void>;
   setWindowTitle: (title: string) => Promise<void>;
@@ -122,6 +127,14 @@ export interface CastrumBridge {
 }
 
 const api: CastrumBridge = {
+  getUpdateState: () => ipcRenderer.invoke("updates:state"),
+  checkUpdates: (channel) => ipcRenderer.invoke("updates:check", channel),
+  installUpdate: () => ipcRenderer.invoke("updates:install"),
+  onUpdate: (handler) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: UpdateState) => handler(state);
+    ipcRenderer.on("updates:changed", listener);
+    return () => ipcRenderer.removeListener("updates:changed", listener);
+  },
   getAppInfo: () => ipcRenderer.invoke("castrum:app-info"),
   openExternal: (url) => ipcRenderer.invoke("castrum:open-external", url),
   setWindowTitle: (title) => ipcRenderer.invoke("castrum:window:set-title", title),

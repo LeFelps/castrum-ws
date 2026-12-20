@@ -29,11 +29,16 @@ function requireElectron(feature: string): never {
 }
 
 export const castrumApi: CastrumBridge = {
+  getUpdateState: async () => window.castrum?.getUpdateState() ??
+    { status: "disabled", channel: "stable", version: "web" },
+  checkUpdates: async (channel) => window.castrum?.checkUpdates(channel),
+  installUpdate: async () => window.castrum?.installUpdate(),
+  onUpdate: (handler) => window.castrum?.onUpdate(handler) ?? (() => {}),
   getAppInfo: async () => {
     if (window.castrum) return window.castrum.getAppInfo();
     return {
       name: "Castrum WS",
-      version: "0.1.0-web",
+      version: "0.1.1-web",
       platform: "linux",
       electronVersion: "none",
       userDataPath: "",

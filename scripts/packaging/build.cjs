@@ -8,7 +8,13 @@ build({
     productName: "Castrum WS",
     artifactName: "Castrum-WS-${version}-${os}-${arch}.${ext}",
     directories: { output: "release" },
-    files: ["out/**/*", "resources/linux-fonts.conf", "!node_modules/**/*", "node_modules/zod/**/*"],
+    files: ["out/**/*", "resources/linux-fonts.conf"],
+    publish: {
+      provider: "generic",
+      url: "https://github.com/LeFelps/castrum-ws/releases/latest/download/",
+      channel: "latest",
+    },
+    detectUpdateChannel: false,
     npmRebuild: false,
     asar: process.platform !== "linux", // Fontconfig needs a real filesystem path.
     extraResources: [{ from: "resources/samples", to: "samples" }],

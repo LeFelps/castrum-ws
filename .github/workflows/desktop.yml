@@ -1,17 +1,45 @@
 name: Desktop packages
 on:
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag (vX.Y.Z)
+        description: Existing stable release tag (vX.Y.Z) or nightly
         required: true
         type: string
 
 permissions:
   contents: read
 
+env:
+  TAG: ${{ inputs.tag || 'nightly' }}
+
+concurrency:
+  group: desktop-${{ inputs.tag || 'nightly' }}
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.source.outputs.build }}
+    steps:
+      - id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$TAG" == nightly ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]] || exit 1
+            if [[ "$GITHUB_EVENT_NAME" == schedule ]] &&
+               [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)" == "$GITHUB_SHA" ]]; then
+              exit 0
+            fi
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+
   package:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +53,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ env.TAG == 'nightly' && github.sha || format('refs/tags/{0}', env.TAG) }}
           path: source
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -36,11 +64,14 @@ jobs:
           node-version: 22
       - run: npm ci --prefix tooling/scripts/packaging
       - working-directory: source
-        env:
-          TAG: ${{ inputs.tag }}
+        shell: bash
         run: |
-          node -e "if ('v' + require('./package.json').version !== process.env.TAG) throw Error('Tag/version mismatch')"
+          node ../tooling/scripts/packaging/version.cjs
           pnpm install --frozen-lockfile
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            pnpm typecheck
+            pnpm test
+          fi
           pnpm build
           node ../tooling/scripts/packaging/build.cjs
       - uses: actions/upload-artifact@v4
@@ -51,6 +82,7 @@ jobs:
             source/release/*.AppImage
             source/release/*.exe
             source/release/*.dmg
+            source/release/latest*.yml
 
   publish:
     needs: package
@@ -64,8 +96,30 @@ jobs:
           path: assets
       - env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          GH_REPO: ${{ github.repository }}
         run: |
           cd assets
+          for feed in latest.yml latest-linux.yml latest-mac.yml; do
+            test -s "$feed"
+          done
           sha256sum *.AppImage *.exe *.dmg > SHA256SUMS
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" *
+          if [[ "$TAG" != nightly ]]; then
+            gh release upload "$TAG" *.AppImage *.exe *.dmg SHA256SUMS
+            gh release upload "$TAG" latest*.yml
+            exit 0
+          fi
+
+          notes="Experimental build from $GITHUB_SHA. Back up projects before trying it."
+          if ! gh release view nightly >/dev/null 2>&1; then
+            gh release create nightly --target "$GITHUB_SHA" --prerelease --title Nightly --notes "$notes"
+          fi
+          # Publish binaries before switching the manifests that clients read.
+          gh release upload nightly --clobber *.AppImage *.exe *.dmg SHA256SUMS
+          gh release upload nightly --clobber latest*.yml
+          gh release edit nightly --prerelease --notes "$notes"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true
+          gh release view nightly --json assets --jq '.assets[].name' | while read -r asset; do
+            if [[ "$asset" == Castrum-WS-*-nightly.* && ! -f "$asset" ]]; then
+              gh release delete-asset nightly "$asset" --yes
+            fi
+          done

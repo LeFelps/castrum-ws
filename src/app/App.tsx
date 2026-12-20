@@ -318,6 +318,11 @@ export function App() {
           if (project) setQuickSwitcherOpen(true);
         }}
         onReloadWindow={handleReloadWindow}
+        onInstallUpdate={() => guardDirty("restarting to update Castrum WS", () => {
+          if (useProjectStore.getState().dirtyTrackIds.size) return;
+          strudelEngine.stop();
+          void castrumApi.installUpdate();
+        })}
       />
 
       <div className="min-h-0 flex-1 overflow-hidden">

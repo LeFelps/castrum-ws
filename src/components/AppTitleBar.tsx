@@ -1,3 +1,5 @@
+import type { UpdateState } from "../../electron/services/updates";
+import { UpdatePreferences } from "./UpdatePreferences";
 import * as React from "react";
 import {
   Check,
@@ -37,6 +39,7 @@ interface AppTitleBarProps {
   onRedo: () => void;
   onDiscardAll: () => void;
   onQuickSwitcher: () => void;
+  onInstallUpdate: () => void;
   onReloadWindow: () => void;
 }
 
@@ -57,8 +60,24 @@ export function AppTitleBar({
   onRedo,
   onDiscardAll,
   onQuickSwitcher,
+  onInstallUpdate,
   onReloadWindow,
 }: AppTitleBarProps) {
+  const [update, setUpdate] = React.useState<UpdateState>();
+  React.useEffect(() => {
+    let initial = true;
+    const unsubscribe = castrumApi.onUpdate((state) => {
+      initial = false;
+      setUpdate(state);
+    });
+    void castrumApi.getUpdateState().then((state) => {
+      if (initial) setUpdate(state);
+    });
+    return () => {
+      initial = false;
+      unsubscribe();
+    };
+  }, []);
   const [openMenu, setOpenMenu] = React.useState<OpenMenuId>(null);
   const [isMaximized, setIsMaximized] = React.useState(false);
   const menuBarRef = React.useRef<HTMLDivElement | null>(null);
@@ -284,6 +303,9 @@ export function AppTitleBar({
             )}
           >
             Preferences
+            {(update?.status === "ready" || update?.status === "manual") && (
+              <span className="ml-1.5 text-primary" title="Update available" aria-label="Update available">●</span>
+            )}
           </button>
           {openMenu === "preferences" && (
             <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded-lg border border-border bg-popover p-1.5 shadow-xl">
@@ -307,6 +329,9 @@ export function AppTitleBar({
                   <Check className="h-3 w-3" />
                 </span>
               </button>
+              {update && (
+                <UpdatePreferences state={update} onInstall={() => runAction(onInstallUpdate)} />
+              )}
             </div>
           )}
         </div>

@@ -1,7 +1,8 @@
 import icon from "../build/icon.png?asset";
 import fs from "node:fs";
 import path from "node:path";
-import { app, BrowserWindow, ipcMain, Menu, MessageChannelMain, shell } from "electron";
+import { registerUpdates } from "./ipc/updates";
+import { app, autoUpdater, BrowserWindow, ipcMain, Menu, MessageChannelMain, shell } from "electron";
 import { registerAudioExportIpc } from "./ipc/audio-export";
 import { registerProjectFsIpc } from "./ipc/project-fs";
 import { registerSamplesFsIpc } from "./ipc/samples-fs";
@@ -385,6 +386,10 @@ app.whenReady().then(() => {
   app.dock?.setIcon(icon);
   registerMediaProtocolHandler();
   registerCoreIpc();
+  registerUpdates(() => mainWindow);
+  autoUpdater.on("before-quit-for-update", () => {
+    allowWindowClose = true;
+  });
   registerProjectFsIpc(() => mainWindow);
   registerSamplesFsIpc(() => mainWindow);
   registerAudioExportIpc();

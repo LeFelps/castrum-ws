@@ -1,6 +1,6 @@
 {
   "name": "castrum-ws",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "description": "Standalone desktop Strudel music workstation",
@@ -31,9 +31,11 @@
     "@strudel/web": "^1.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "electron-updater": "^6.8.11",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "semver": "^7.8.6",
     "tailwind-merge": "^3.3.0",
     "zod": "^3.24.4",
     "zustand": "^5.0.5"
@@ -43,6 +45,7 @@
     "@types/node": "^22.15.29",
     "@types/react": "^19.1.6",
     "@types/react-dom": "^19.1.5",
+    "@types/semver": "^7.8.0",
     "@vitejs/plugin-react": "^4.5.1",
     "electron": "^35.2.0",
     "electron-vite": "^3.1.0",

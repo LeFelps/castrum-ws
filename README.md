@@ -35,6 +35,14 @@ Run `pnpm build`, `npm ci --prefix scripts/packaging`, then `node scripts/packag
 
 To publish, create a GitHub release matching the app version and run **Desktop packages** from Actions on `main` with the release tag. It builds the tagged source for Linux (x64 AppImage), Windows (x64 NSIS installer), and macOS (Apple Silicon DMG), then attaches the packages and SHA256SUMS without replacing existing assets. No publisher certificates are configured. Export features that use FFmpeg need `ffmpeg` and `ffprobe` on the app's PATH.
 
+## Desktop updates
+
+Open **Preferences → Updates** to choose Stable or Nightly. Stable follows the latest public release. Nightly follows experimental builds from `main`. Back up your projects before trying Nightly. Switching back can install an older stable version.
+
+Installed builds check at launch and every six hours. Windows and Linux AppImage download updates in the background. Choose **Restart and install** when ready. Unsaved tracks trigger the usual save prompt. Unsigned macOS builds offer the DMG download instead. Development builds skip network checks. Users of v0.1.0 need to install an updater-enabled release manually once.
+
+The **Desktop packages** workflow publishes the platform update manifests alongside each stable release. At 04:17 UTC it checks for changes on `main` and refreshes the rolling `nightly` prerelease if needed. To build it manually, run the workflow on `main` with tag `nightly`. The build uses the next patch version plus `-nightly.<run number>` without modifying the version on `main`.
+
 ## License
 
 Castrum WS is free software licensed under the [GNU Affero General Public License, version 3 or later](LICENSE) (`AGPL-3.0-or-later`), the same license as [Strudel](https://codeberg.org/uzu/strudel).
