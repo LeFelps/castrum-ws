@@ -18,7 +18,7 @@ build({
     npmRebuild: false,
     asar: process.platform !== "linux", // Fontconfig needs a real filesystem path.
     extraResources: [{ from: "resources/samples", to: "samples" }],
-    linux: { target: "AppImage", category: "AudioVideo" },
+    linux: { target: "AppImage", category: "AudioVideo", icon: "build/icons" },
     win: { target: "nsis" },
     mac: { target: "dmg", category: "public.app-category.music" },
   },

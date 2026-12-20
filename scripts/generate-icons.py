@@ -23,3 +23,12 @@ icon = Image.open(BytesIO(png))
 icon.save(build / "icon.png")
 icon.save(build / "icon.ico", sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
 icon.save(build / "icon.icns")
+
+# AppImageLauncher installs each PNG under its native hicolor size.
+# KDE's hicolor theme does not index the 1024px source icon.
+linux_icons = build / "icons"
+linux_icons.mkdir(exist_ok=True)
+for size in (16, 24, 32, 48, 64, 128, 256, 512):
+    icon.resize((size, size), Image.Resampling.LANCZOS).save(
+        linux_icons / f"{size}x{size}.png"
+    )
