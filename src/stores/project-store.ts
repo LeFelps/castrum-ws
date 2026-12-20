@@ -41,6 +41,7 @@ interface ProjectState {
   recentProjects: RecentProjectEntry[];
   selectedTrackId: string | null;
   dirtyTrackIds: Set<string>;
+  trackRevisions: Record<string, number>;
   projectDirty: boolean;
   isLoading: boolean;
   error: string | null;
@@ -84,6 +85,7 @@ function applyLoadedProject(loaded: LoadedProject) {
     recoverySnapshots: loaded.recoverySnapshots,
     selectedTrackId: null,
     dirtyTrackIds: new Set<string>(),
+    trackRevisions: {},
     projectDirty: false,
     isLoading: false,
     error: null,
@@ -100,6 +102,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   recentProjects: [],
   selectedTrackId: null,
   dirtyTrackIds: new Set<string>(),
+  trackRevisions: {},
   projectDirty: false,
   isLoading: false,
   error: null,
@@ -169,6 +172,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       recoverySnapshots: [],
       selectedTrackId: null,
       dirtyTrackIds: new Set<string>(),
+      trackRevisions: {},
       projectDirty: false,
       error: null,
     });
@@ -181,21 +185,38 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const tracks = state.tracks.map((t) => (t.id === trackId ? updater(t) : t));
     const dirtyTrackIds = new Set(state.dirtyTrackIds);
     dirtyTrackIds.add(trackId);
-    set({ tracks, dirtyTrackIds });
+    const nextRev = (state.trackRevisions[trackId] ?? 0) + 1;
+    set({
+      tracks,
+      dirtyTrackIds,
+      trackRevisions: { ...state.trackRevisions, [trackId]: nextRev },
+    });
   },
 
   saveTrack: async (trackId) => {
-    const { projectDir, tracks, dirtyTrackIds } = get();
+    const { projectDir, tracks, trackRevisions } = get();
     if (!projectDir) return;
     const track = tracks.find((t) => t.id === trackId);
     if (!track) return;
+    const revAtStart = trackRevisions[trackId] ?? 0;
     const saved = await castrumApi.saveTrack(projectDir, track);
-    const nextDirty = new Set(dirtyTrackIds);
+
+    const latest = get();
+    const revNow = latest.trackRevisions[trackId] ?? 0;
+    if (revNow !== revAtStart) {
+      // User continued editing while save was in flight: preserve newer edits and keep track dirty
+      set({
+        recoverySnapshots: latest.recoverySnapshots.filter((r) => r.trackId !== trackId),
+      });
+      return;
+    }
+
+    const nextDirty = new Set(latest.dirtyTrackIds);
     nextDirty.delete(trackId);
     set({
-      tracks: get().tracks.map((t) => (t.id === trackId ? saved : t)),
+      tracks: latest.tracks.map((t) => (t.id === trackId ? saved : t)),
       dirtyTrackIds: nextDirty,
-      recoverySnapshots: get().recoverySnapshots.filter((r) => r.trackId !== trackId),
+      recoverySnapshots: latest.recoverySnapshots.filter((r) => r.trackId !== trackId),
     });
   },
 
@@ -212,10 +233,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   discardDirty: async (trackId) => {
-    const { projectDir } = get();
+    const { projectDir, dirtyTrackIds } = get();
     if (!projectDir) return;
-    if (trackId) {
-      await castrumApi.clearRecoverySnapshot(projectDir, trackId);
+    const idsToClear = trackId ? [trackId] : Array.from(dirtyTrackIds);
+    for (const id of idsToClear) {
+      await castrumApi.clearRecoverySnapshot(projectDir, id);
     }
     const reloaded = await castrumApi.openProject(projectDir);
     const prevSelected = get().selectedTrackId;

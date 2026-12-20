@@ -72,6 +72,18 @@ export async function createProjectOnDisk(
   options: CreateProjectOptions
 ): Promise<LoadedProject> {
   const projectDir = path.resolve(dirPath);
+  const configPath = path.join(projectDir, PROJECT_CONFIG_FILE);
+  try {
+    await fs.access(configPath);
+    throw new Error(
+      `A Castrum WS project already exists in "${projectDir}". Choose an empty folder or open the existing project instead.`
+    );
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw err;
+    }
+  }
+
   await fs.mkdir(projectDir, { recursive: true });
   await fs.mkdir(path.join(projectDir, TRACKS_DIR), { recursive: true });
   await fs.mkdir(path.join(projectDir, PATTERNS_DIR), { recursive: true });

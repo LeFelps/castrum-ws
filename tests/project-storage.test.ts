@@ -55,6 +55,11 @@ describe("project-storage filesystem persistence", () => {
     await deleteTrackFile(projectDir, "boss_theme");
     const afterDelete = await loadProjectFromDisk(projectDir);
     expect(afterDelete.tracks.map((t) => t.id)).not.toContain("boss_theme");
+
+    // Refuses to overwrite an existing project folder
+    await expect(
+      createProjectOnDisk(projectDir, { name: "Overwrite Attempt" })
+    ).rejects.toThrow(/already exists/i);
   });
 
   it("writes, detects, and clears crash-recovery snapshots on save", async () => {
