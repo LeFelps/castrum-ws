@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";
+import { registerProjectFsIpc } from "./ipc/project-fs";
+import { registerSamplesFsIpc } from "./ipc/samples-fs";
 import {
   registerMediaProtocolHandler,
   registerMediaSchemePrivileges,
@@ -192,11 +194,19 @@ function registerCoreIpc(): void {
       await shell.openExternal(url);
     }
   });
+
+  ipcMain.handle("castrum:window:set-title", (_event, title: string) => {
+    if (mainWindow && !mainWindow.isDestroyed() && typeof title === "string") {
+      mainWindow.setTitle(title);
+    }
+  });
 }
 
 app.whenReady().then(() => {
   registerMediaProtocolHandler();
   registerCoreIpc();
+  registerProjectFsIpc(() => mainWindow);
+  registerSamplesFsIpc(() => mainWindow);
   Menu.setApplicationMenu(buildAppMenu(() => mainWindow));
   mainWindow = createMainWindow();
 
