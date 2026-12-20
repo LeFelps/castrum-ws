@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";
+import { registerAudioExportIpc } from "./ipc/audio-export";
 import { registerProjectFsIpc } from "./ipc/project-fs";
 import { registerSamplesFsIpc } from "./ipc/samples-fs";
 import {
@@ -207,6 +208,7 @@ app.whenReady().then(() => {
   registerCoreIpc();
   registerProjectFsIpc(() => mainWindow);
   registerSamplesFsIpc(() => mainWindow);
+  registerAudioExportIpc();
   Menu.setApplicationMenu(buildAppMenu(() => mainWindow));
   mainWindow = createMainWindow();
 

@@ -2,6 +2,7 @@ import * as React from "react";
 import { strudelEngine, type PlaybackSnapshot } from "@/audio/strudel-engine";
 import { castrumApi } from "@/bridge/castrum-api";
 import { UnsavedChangesDialog } from "@/app/UnsavedChangesDialog";
+import { ExportAudioDialog } from "@/features/export/ExportAudioDialog";
 import { LauncherView } from "@/features/launcher/LauncherView";
 import { ProjectOverview } from "@/features/project/ProjectOverview";
 import { QuickSwitcherModal } from "@/features/workstation/QuickSwitcherModal";
@@ -33,6 +34,7 @@ export function App() {
     saveTrack,
     saveAllDirty,
     discardDirty,
+    updateProject,
     closeProject,
   } = useProjectStore();
 
@@ -43,6 +45,7 @@ export function App() {
   );
   const [monitorVolume, setMonitorVolume] = React.useState(0.85);
   const [quickSwitcherOpen, setQuickSwitcherOpen] = React.useState(false);
+  const [exportOpen, setExportOpen] = React.useState(false);
   const [pendingAction, setPendingAction] = React.useState<{
     label: string;
     run: () => void;
@@ -112,6 +115,8 @@ export function App() {
         redo();
       } else if (action === "quick-switcher" && project) {
         setQuickSwitcherOpen(true);
+      } else if (action === "export" && project) {
+        setExportOpen(true);
       }
     });
   }, [selectedTrackId, project, saveTrack, saveAllDirty, undo, redo]);
@@ -130,6 +135,11 @@ export function App() {
       if (mod && e.key.toLowerCase() === "k" && project) {
         e.preventDefault();
         setQuickSwitcherOpen((v) => !v);
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "e" && project) {
+        e.preventDefault();
+        setExportOpen(true);
         return;
       }
 
@@ -226,6 +236,7 @@ export function App() {
           }}
           onSaveTrack={() => void saveTrack(selectedTrack.id)}
           onOpenQuickSwitcher={() => setQuickSwitcherOpen(true)}
+          onOpenExportDialog={() => setExportOpen(true)}
           onChangeMonitorVolume={(vol) => {
             setMonitorVolume(vol);
             strudelEngine.setMonitorVolume(vol);
@@ -239,6 +250,19 @@ export function App() {
               closeProject();
             })
           }
+          onOpenBatchExport={() => setExportOpen(true)}
+        />
+      )}
+
+      {projectDir && (
+        <ExportAudioDialog
+          open={exportOpen}
+          onOpenChange={setExportOpen}
+          projectDir={projectDir}
+          project={project}
+          tracks={tracks}
+          activeTrack={selectedTrack}
+          onSaveExportConfig={(exportCfg) => updateProject({ export: exportCfg })}
         />
       )}
 

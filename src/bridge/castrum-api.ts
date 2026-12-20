@@ -118,4 +118,26 @@ export const castrumApi: CastrumBridge = {
     if (window.castrum) return window.castrum.removeSample(projectDir, sampleId);
     requireElectron("removeSample");
   },
+  checkFfmpeg: async () => {
+    if (window.castrum) return window.castrum.checkFfmpeg();
+    return { available: false, ffmpegVersion: null };
+  },
+  computeTrackHash: async (track, exportConfig) => {
+    if (window.castrum) return window.castrum.computeTrackHash(track, exportConfig);
+    return `${track.id}-${track.bpm}-${track.loopBars}`;
+  },
+  readManifest: async (projectDir, exportConfig) => {
+    if (window.castrum) return window.castrum.readManifest(projectDir, exportConfig);
+    return null;
+  },
+  writeTrackAudio: async (req) => {
+    if (window.castrum) return window.castrum.writeTrackAudio(req);
+    requireElectron("writeTrackAudio");
+  },
+  writeManifest: async (projectDir, exportConfig, manifest) => {
+    if (window.castrum) {
+      return window.castrum.writeManifest(projectDir, exportConfig, manifest);
+    }
+    requireElectron("writeManifest");
+  },
 };
