@@ -30,7 +30,8 @@ export type MenuAction =
   | "export"
   | "undo"
   | "redo"
-  | "quick-switcher";
+  | "quick-switcher"
+  | "reload";
 
 export interface CreateProjectRequest {
   name: string;

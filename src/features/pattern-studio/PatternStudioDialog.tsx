@@ -312,12 +312,17 @@ export function PatternStudioDialog({
 
   React.useEffect(() => {
     if (!open) return;
-    // Restore lossless studioSections whenever it matches the layer's current pattern,
-    // otherwise parse cleanly (which now preserves Bars alongside Stack lanes too!).
+    // Restore lossless studioSections only when it matches the layer's current pattern
+    // AND is a block-based snapshot (not a legacy grid-mode snapshot whose edits live in `divisions`).
     const hasValidSnapshot =
       layer.studioSections &&
       layer.studioSections.length > 0 &&
-      (layer.studioSectionsPattern ?? "") === layer.pattern;
+      (layer.studioSectionsPattern ?? "") === layer.pattern &&
+      layer.studioSections.every(
+        (s) =>
+          s.editorMode !== "grid" &&
+          !(s.divisions && s.divisions.length > 0 && s.blocks.length === 0)
+      );
 
     const parsed = hasValidSnapshot
       ? (JSON.parse(JSON.stringify(layer.studioSections)) as PatternSection[])

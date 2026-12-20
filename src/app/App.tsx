@@ -42,7 +42,7 @@ export function App() {
     closeProject,
   } = useProjectStore();
 
-  const { past, future, resetForTrack, commitEdit, undo, redo } =
+  const { past, future, resetForTrack, clearHistory, commitEdit, undo, redo } =
     useTrackHistoryStore();
 
   const [playback, setPlayback] = React.useState<PlaybackSnapshot>(() =>
@@ -140,8 +140,15 @@ export function App() {
   const handleDiscardAll = React.useCallback(async () => {
     if (dirtyTrackIds.size === 0) return;
     await discardDirty();
-    resetForTrack(selectedTrackId);
-  }, [dirtyTrackIds, discardDirty, resetForTrack, selectedTrackId]);
+    clearHistory();
+  }, [dirtyTrackIds, discardDirty, clearHistory]);
+
+  const handleReloadWindow = React.useCallback(() => {
+    guardDirty("reloading the window", () => {
+      strudelEngine.stop();
+      void castrumApi.reloadWindow();
+    });
+  }, [guardDirty]);
 
   // Electron native menu actions
   React.useEffect(() => {
@@ -150,6 +157,8 @@ export function App() {
         handleNewProject();
       } else if (action === "open-project") {
         handleOpenProject();
+      } else if (action === "reload") {
+        handleReloadWindow();
       } else if (action === "save") {
         if (selectedTrackId) void saveTrack(selectedTrackId);
         else void saveAllDirty();
@@ -168,6 +177,7 @@ export function App() {
     project,
     handleNewProject,
     handleOpenProject,
+    handleReloadWindow,
     saveTrack,
     saveAllDirty,
     undo,
@@ -307,6 +317,7 @@ export function App() {
         onQuickSwitcher={() => {
           if (project) setQuickSwitcherOpen(true);
         }}
+        onReloadWindow={handleReloadWindow}
       />
 
       <div className="min-h-0 flex-1 overflow-hidden">
@@ -395,7 +406,7 @@ export function App() {
         }}
         onDiscardAndContinue={async () => {
           await discardDirty();
-          resetForTrack(selectedTrackId);
+          clearHistory();
           const fn = pendingAction?.run;
           setPendingAction(null);
           fn?.();

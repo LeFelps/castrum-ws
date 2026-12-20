@@ -81,6 +81,9 @@ export function WorkstationView({
   const { past, future, commitEdit, previewEdit, commitPreview, undo, redo } =
     useTrackHistoryStore();
 
+  const trackRef = React.useRef(track);
+  trackRef.current = track;
+
   const [collapsedIds, setCollapsedIds] = React.useState<Set<string>>(new Set());
   const [draggingLayerId, setDraggingLayerId] = React.useState<string | null>(null);
   const [studioLayerId, setStudioLayerId] = React.useState<string | null>(null);
@@ -322,9 +325,11 @@ export function WorkstationView({
                       }
                       onPreviewUpdate={(patch) => updateLayerPreview(layer.id, patch)}
                       onCommitUpdate={(patch) => updateLayerCommit(layer.id, patch)}
-                      onPlaySolo={() => void strudelEngine.playSolo(track, index)}
+                      onPlaySolo={() =>
+                        void strudelEngine.playSolo(trackRef.current, index)
+                      }
                       onPlayCumulative={() =>
-                        void strudelEngine.playCumulative(track, index)
+                        void strudelEngine.playCumulative(trackRef.current, index)
                       }
                       onStop={() => strudelEngine.stop()}
                       onDuplicate={() => handleDuplicateLayer(index)}

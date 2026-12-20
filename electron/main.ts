@@ -143,8 +143,16 @@ function buildAppMenu(getMainWindow: () => BrowserWindow | null): Menu {
           click: () => sendMenuAction(getMainWindow(), "quick-switcher"),
         },
         { type: "separator" },
-        { role: "reload" },
-        { role: "forceReload" },
+        {
+          label: "Reload",
+          accelerator: "CmdOrCtrl+R",
+          click: () => sendMenuAction(getMainWindow(), "reload"),
+        },
+        {
+          label: "Force Reload",
+          accelerator: "CmdOrCtrl+Shift+R",
+          click: () => sendMenuAction(getMainWindow(), "reload"),
+        },
         { role: "toggleDevTools" },
         { type: "separator" },
         { role: "resetZoom" },

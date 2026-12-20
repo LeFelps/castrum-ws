@@ -12,6 +12,7 @@ interface TrackHistoryState {
   pendingDragBase: TrackDocument | null;
 
   resetForTrack: (trackId: string | null) => void;
+  clearHistory: () => void;
   /** Immediate discrete edit (pushes previous state onto undo stack) */
   commitEdit: (trackId: string, updater: (t: TrackDocument) => TrackDocument) => void;
   /** Continuous knob/slider drag preview (coalesced into 1 undo entry on commitPreview) */
@@ -31,6 +32,14 @@ export const useTrackHistoryStore = create<TrackHistoryState>((set, get) => ({
     if (get().activeTrackId === trackId) return;
     set({
       activeTrackId: trackId,
+      past: [],
+      future: [],
+      pendingDragBase: null,
+    });
+  },
+
+  clearHistory: () => {
+    set({
       past: [],
       future: [],
       pendingDragBase: null,

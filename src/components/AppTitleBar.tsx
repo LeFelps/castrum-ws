@@ -37,6 +37,7 @@ interface AppTitleBarProps {
   onRedo: () => void;
   onDiscardAll: () => void;
   onQuickSwitcher: () => void;
+  onReloadWindow: () => void;
 }
 
 type OpenMenuId = "file" | "edit" | "view" | "preferences" | null;
@@ -56,6 +57,7 @@ export function AppTitleBar({
   onRedo,
   onDiscardAll,
   onQuickSwitcher,
+  onReloadWindow,
 }: AppTitleBarProps) {
   const [openMenu, setOpenMenu] = React.useState<OpenMenuId>(null);
   const [isMaximized, setIsMaximized] = React.useState(false);
@@ -248,7 +250,7 @@ export function AppTitleBar({
                 icon={<RefreshCw className="h-3.5 w-3.5" />}
                 label="Reload Window"
                 shortcut="Ctrl+R"
-                onClick={() => runAction(() => void castrumApi.reloadWindow())}
+                onClick={() => runAction(onReloadWindow)}
               />
               <MenuItem
                 icon={<Terminal className="h-3.5 w-3.5" />}
