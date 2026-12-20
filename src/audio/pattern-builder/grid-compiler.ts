@@ -276,7 +276,12 @@ export function compileSectionsToMini(sections: PatternSection[]): string {
   const topLanes: string[] = [];
 
   if (alternateSecs.length > 0) {
-    const altBodies = alternateSecs.map(compileOne);
+    const altBodies = alternateSecs.map((sec) => {
+      const body = compileOne(sec);
+      if (alternateSecs.length === 1) return body;
+      const topTokens = splitTopLevelTokens(body, "space");
+      return topTokens.length > 1 ? `[${body}]` : body;
+    });
     topLanes.push(altBodies.length === 1 ? altBodies[0] : `<${altBodies.join(" ")}>`);
   }
 

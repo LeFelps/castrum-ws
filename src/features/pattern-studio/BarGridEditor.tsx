@@ -1,11 +1,16 @@
+import * as React from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { Columns2, Merge, Trash2 } from "lucide-react";
 import {
+  compileDivisionsToMini,
   createBarDivisions,
+  createBlockFromToken,
   mergeDivisions,
+  parseMiniToSections,
   setDivisionSteps,
   splitDivision,
+  splitTopLevelTokens,
 } from "@/audio/pattern-builder/grid-compiler";
 import { ACCENT_COLORS } from "@/data/instruments";
 import { Button } from "@/components/ui/button";
@@ -152,6 +157,36 @@ export function BarGridEditor({
       : createBarDivisions(4, 1);
 
   const isFreeform = section.editorMode === "freeform";
+  const [freeformDraft, setFreeformDraft] = React.useState(() =>
+    section.blocks.map((b) => b.token).join(" ")
+  );
+
+  const switchToFreeform = () => {
+    const mini =
+      section.divisions && section.divisions.length > 0
+        ? compileDivisionsToMini(section.divisions)
+        : section.blocks.map((b) => b.token).join(" ");
+    const tokens = splitTopLevelTokens(mini, "space");
+    setFreeformDraft(mini);
+    onChangeSection({
+      ...section,
+      editorMode: "freeform",
+      blocks: tokens.map((t) => createBlockFromToken(t, mode)),
+    });
+  };
+
+  const switchToGrid = () => {
+    const parsed = parseMiniToSections(freeformDraft, mode);
+    const nextDivisions =
+      parsed[0]?.divisions && parsed[0].divisions.length > 0
+        ? parsed[0].divisions
+        : createBarDivisions(4, 1);
+    onChangeSection({
+      ...section,
+      editorMode: "grid",
+      divisions: nextDivisions,
+    });
+  };
 
   const applyUniformDensity = (totalSteps: number) => {
     const divCount = totalSteps === 12 ? 3 : 4;
@@ -176,7 +211,7 @@ export function BarGridEditor({
           <div className="flex items-center gap-1 rounded-md border border-border/70 bg-background/50 p-0.5 text-[10px]">
             <button
               type="button"
-              onClick={() => onChangeSection({ ...section, editorMode: "grid" })}
+              onClick={switchToGrid}
               className={`rounded px-2 py-0.5 ${
                 !isFreeform ? "bg-primary text-primary-foreground" : "text-muted-foreground"
               }`}
@@ -185,7 +220,7 @@ export function BarGridEditor({
             </button>
             <button
               type="button"
-              onClick={() => onChangeSection({ ...section, editorMode: "freeform" })}
+              onClick={switchToFreeform}
               className={`rounded px-2 py-0.5 ${
                 isFreeform ? "bg-primary text-primary-foreground" : "text-muted-foreground"
               }`}
@@ -232,18 +267,14 @@ export function BarGridEditor({
       {isFreeform ? (
         <div className="space-y-1">
           <Input
-            value={section.blocks.map((b) => b.token).join(" ")}
+            value={freeformDraft}
             onChange={(e) => {
-              const tokens = e.target.value.trim().split(/\s+/).filter(Boolean);
+              const raw = e.target.value;
+              setFreeformDraft(raw);
+              const tokens = splitTopLevelTokens(raw, "space");
               onChangeSection({
                 ...section,
-                blocks: tokens.map((token, idx) => ({
-                  id: `ff_${idx}_${token}`,
-                  token,
-                  label: token,
-                  kind: mode === "drums" ? "group" : "note",
-                  accent: section.accent,
-                })),
+                blocks: tokens.map((token) => createBlockFromToken(token, mode)),
               });
             }}
             placeholder="Raw mini-notation for this bar (e.g. bd(3,8) [~ sd] hh*4)"

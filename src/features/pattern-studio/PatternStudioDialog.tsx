@@ -72,8 +72,16 @@ export function PatternStudioDialog({
   );
   const [dragLabel, setDragLabel] = React.useState<string | null>(null);
 
+  const initializedForRef = React.useRef<string | null>(null);
+
   React.useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      initializedForRef.current = null;
+      return;
+    }
+    if (initializedForRef.current === layer.id) return;
+    initializedForRef.current = layer.id;
+
     const initial =
       layer.studioSections &&
       layer.studioSections.length > 0 &&

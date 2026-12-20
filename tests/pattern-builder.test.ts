@@ -63,6 +63,12 @@ describe("Grid-Slot Pattern Studio bar builder", () => {
     const drumSections = parseMiniToSections(drums, "drums");
     expect(drumSections).toHaveLength(2);
     expect(compileSectionsToMini(drumSections)).toBe(drums);
+
+    // Multi-beat alternating bars wrap each bar cleanly inside <...>
+    const multiBeatBars = "<[d4 f4 a4 c5] [e4 g4 b4 d5]>";
+    const multiSections = parseMiniToSections(multiBeatBars, "notes");
+    expect(multiSections).toHaveLength(2);
+    expect(compileSectionsToMini(multiSections)).toBe(multiBeatBars);
   });
 
   it("exposes custom one-shot samples inside drum toolbox", () => {
