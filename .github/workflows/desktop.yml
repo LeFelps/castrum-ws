@@ -1,0 +1,71 @@
+name: Desktop packages
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tooling
+          sparse-checkout: scripts/packaging
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          path: source
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix tooling/scripts/packaging
+      - working-directory: source
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          node -e "if ('v' + require('./package.json').version !== process.env.TAG) throw Error('Tag/version mismatch')"
+          pnpm install --frozen-lockfile
+          pnpm build
+          node ../tooling/scripts/packaging/build.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            source/release/*.AppImage
+            source/release/*.exe
+            source/release/*.dmg
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: assets
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          cd assets
+          sha256sum *.AppImage *.exe *.dmg > SHA256SUMS
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" *

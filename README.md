@@ -28,3 +28,9 @@ Edit `src/assets/castrum.svg` to change the Rounded Grid mark. Run `python3 scri
 - `pnpm build` — Build Electron main, preload, and renderer bundles
 
 See [PLAN.md](./PLAN.md) for full architecture and roadmap details.
+
+## Desktop packages
+
+Run `pnpm build`, `npm ci --prefix scripts/packaging`, then `node scripts/packaging/build.cjs` from the repository root. The package for the current platform appears in `release/`. Packaging tools have a separate lockfile so they can build existing tags.
+
+To publish, create a GitHub release matching the app version and run **Desktop packages** from Actions on `main` with the release tag. It builds the tagged source for Linux (x64 AppImage), Windows (x64 NSIS installer), and macOS (Apple Silicon DMG), then attaches the packages and SHA256SUMS without replacing existing assets. No publisher certificates are configured. Export features that use FFmpeg need `ffmpeg` and `ffprobe` on the app's PATH.
