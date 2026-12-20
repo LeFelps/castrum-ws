@@ -1,29 +1,48 @@
 import * as React from "react";
-import { ArrowLeft, Save } from "lucide-react";
+import { strudelEngine, type PlaybackSnapshot } from "@/audio/strudel-engine";
 import { castrumApi } from "@/bridge/castrum-api";
 import { UnsavedChangesDialog } from "@/app/UnsavedChangesDialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { LauncherView } from "@/features/launcher/LauncherView";
 import { ProjectOverview } from "@/features/project/ProjectOverview";
+import { QuickSwitcherModal } from "@/features/workstation/QuickSwitcherModal";
+import { WorkstationView } from "@/features/workstation/WorkstationView";
 import { useProjectStore } from "@/stores/project-store";
+import { useTrackHistoryStore } from "@/stores/track-history-store";
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    target.isContentEditable
+  );
+}
 
 export function App() {
   const {
     project,
     projectDir,
     tracks,
+    samples,
     selectedTrackId,
     dirtyTrackIds,
     loadRecentProjects,
     selectTrack,
-    updateTrackLocal,
     saveTrack,
     saveAllDirty,
     discardDirty,
     closeProject,
   } = useProjectStore();
 
+  const { resetForTrack, commitEdit, undo, redo } = useTrackHistoryStore();
+
+  const [playback, setPlayback] = React.useState<PlaybackSnapshot>(() =>
+    strudelEngine.getSnapshot()
+  );
+  const [monitorVolume, setMonitorVolume] = React.useState(0.85);
+  const [quickSwitcherOpen, setQuickSwitcherOpen] = React.useState(false);
   const [pendingAction, setPendingAction] = React.useState<{
     label: string;
     run: () => void;
@@ -34,11 +53,29 @@ export function App() {
     [tracks, selectedTrackId]
   );
 
+  React.useEffect(() => strudelEngine.subscribe(setPlayback), []);
   React.useEffect(() => {
     void loadRecentProjects();
   }, [loadRecentProjects]);
 
-  // Keep native window title synced with active project/track + dirty dot
+  React.useEffect(() => {
+    resetForTrack(selectedTrackId);
+  }, [selectedTrackId, resetForTrack]);
+
+  // Sync live audio engine edits & custom project samples
+  React.useEffect(() => {
+    if (selectedTrack) {
+      strudelEngine.syncTrackEdits(selectedTrack);
+    }
+  }, [selectedTrack]);
+
+  React.useEffect(() => {
+    if (playback.isReady && samples.samples.length > 0) {
+      void strudelEngine.syncProjectSamples(samples);
+    }
+  }, [playback.isReady, samples]);
+
+  // Sync native window title with dirty indicator
   React.useEffect(() => {
     const dirtyPrefix = dirtyTrackIds.size > 0 ? "● " : "";
     if (project && selectedTrack) {
@@ -52,7 +89,7 @@ export function App() {
     }
   }, [project, selectedTrack, dirtyTrackIds]);
 
-  // Debounced crash-recovery snapshot while dirty (every 10s)
+  // Debounced crash-recovery snapshot while dirty (10s)
   React.useEffect(() => {
     if (!projectDir || !selectedTrack || !dirtyTrackIds.has(selectedTrack.id)) {
       return;
@@ -63,20 +100,93 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [projectDir, selectedTrack, dirtyTrackIds]);
 
-  // Handle Electron menu actions (Ctrl+S, etc.)
+  // Electron native menu actions
   React.useEffect(() => {
     return castrumApi.onMenuAction((action) => {
       if (action === "save") {
-        if (selectedTrackId) {
-          void saveTrack(selectedTrackId);
-        } else {
-          void saveAllDirty();
-        }
+        if (selectedTrackId) void saveTrack(selectedTrackId);
+        else void saveAllDirty();
+      } else if (action === "undo") {
+        undo();
+      } else if (action === "redo") {
+        redo();
+      } else if (action === "quick-switcher" && project) {
+        setQuickSwitcherOpen(true);
       }
     });
-  }, [selectedTrackId, saveTrack, saveAllDirty]);
+  }, [selectedTrackId, project, saveTrack, saveAllDirty, undo, redo]);
 
-  // Guard browser/Electron window unload when dirty
+  // Global DAW keyboard shortcuts
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (selectedTrackId) void saveTrack(selectedTrackId);
+        else void saveAllDirty();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "k" && project) {
+        e.preventDefault();
+        setQuickSwitcherOpen((v) => !v);
+        return;
+      }
+
+      if (isEditableElement(e.target)) return;
+
+      if (mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+
+      if (e.code === "Space" && selectedTrack) {
+        e.preventDefault();
+        if (playback.mode !== "stopped" && playback.trackId === selectedTrack.id) {
+          strudelEngine.stop();
+        } else {
+          void strudelEngine.playTrack(selectedTrack);
+        }
+        return;
+      }
+
+      // 1-9: toggle layer enabled (Shift+1-9: Solo)
+      if (selectedTrack && !mod && /^[1-9]$/.test(e.key)) {
+        const idx = Number(e.key) - 1;
+        const layer = selectedTrack.layers[idx];
+        if (!layer) return;
+        e.preventDefault();
+        if (e.shiftKey) {
+          void strudelEngine.playSolo(selectedTrack, idx);
+        } else {
+          commitEdit(selectedTrack.id, (t) => ({
+            ...t,
+            layers: t.layers.map((l, i) =>
+              i === idx ? { ...l, enabled: !l.enabled } : l
+            ),
+          }));
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    project,
+    selectedTrack,
+    selectedTrackId,
+    playback.mode,
+    playback.trackId,
+    saveTrack,
+    saveAllDirty,
+    commitEdit,
+    undo,
+    redo,
+  ]);
+
+  // Guard window close when dirty
   React.useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (dirtyTrackIds.size > 0) {
@@ -103,51 +213,46 @@ export function App() {
   return (
     <>
       {selectedTrack ? (
-        <div className="flex h-full flex-col studio-grain">
-          <header className="flex items-center justify-between border-b border-border bg-card px-4 py-2.5">
-            <div className="flex items-center gap-3">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => selectTrack(null)}
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Project
-              </Button>
-              <Input
-                value={selectedTrack.title}
-                onChange={(e) =>
-                  updateTrackLocal(selectedTrack.id, (t) => ({
-                    ...t,
-                    title: e.target.value,
-                  }))
-                }
-                className="h-8 w-64 text-sm font-semibold"
-              />
-              {dirtyTrackIds.has(selectedTrack.id) && (
-                <span className="text-xs text-[#d9be8b]">● Unsaved</span>
-              )}
-            </div>
-            <Button
-              size="sm"
-              disabled={!dirtyTrackIds.has(selectedTrack.id)}
-              onClick={() => void saveTrack(selectedTrack.id)}
-            >
-              <Save className="h-3.5 w-3.5" />
-              Save (Ctrl+S)
-            </Button>
-          </header>
-          <main className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">
-            Track workstation editor will be wired in Phase 3 ({selectedTrack.layers.length} layers loaded).
-          </main>
-        </div>
+        <WorkstationView
+          track={selectedTrack}
+          groups={project.groups}
+          customSamples={samples}
+          isDirty={dirtyTrackIds.has(selectedTrack.id)}
+          playback={playback}
+          monitorVolume={monitorVolume}
+          onBackToProject={() => {
+            strudelEngine.stop();
+            selectTrack(null);
+          }}
+          onSaveTrack={() => void saveTrack(selectedTrack.id)}
+          onOpenQuickSwitcher={() => setQuickSwitcherOpen(true)}
+          onChangeMonitorVolume={(vol) => {
+            setMonitorVolume(vol);
+            strudelEngine.setMonitorVolume(vol);
+          }}
+        />
       ) : (
         <ProjectOverview
           onRequestCloseProject={() =>
-            guardDirty("switching projects", () => closeProject())
+            guardDirty("switching projects", () => {
+              strudelEngine.stop();
+              closeProject();
+            })
           }
         />
       )}
+
+      <QuickSwitcherModal
+        open={quickSwitcherOpen}
+        onOpenChange={setQuickSwitcherOpen}
+        tracks={tracks}
+        groups={project.groups}
+        activeTrackId={selectedTrackId}
+        onSelectTrack={(id) => {
+          strudelEngine.stop();
+          selectTrack(id);
+        }}
+      />
 
       <UnsavedChangesDialog
         open={pendingAction !== null}
