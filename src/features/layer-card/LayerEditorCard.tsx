@@ -3,6 +3,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Code2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { ACCENT_COLORS } from "@/data/instruments";
+import { TrackWaveform } from "@/components/TrackWaveform";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LayerCodeTab } from "./LayerCodeTab";
 import { LayerHeader } from "./LayerHeader";
@@ -89,6 +90,15 @@ export const LayerEditorCard = React.memo(function LayerEditorCard({
         onDelete={onDelete}
       />
 
+      <div className="border-t border-border/50 px-3.5 py-2.5">
+        <TrackWaveform
+          layer={layer}
+          analyzerId={index + 1}
+          isActive={isPlayingLayer}
+          liveMultiplier={isPlayingLayer ? 1 : 0}
+        />
+      </div>
+
       {!collapsed && (
         <div className="border-t border-border/60 px-4 py-3">
           <Tabs defaultValue="sound" className="w-full">
@@ -136,4 +146,12 @@ export const LayerEditorCard = React.memo(function LayerEditorCard({
       )}
     </div>
   );
-});
+}, (prev, next) =>
+  prev.layer === next.layer &&
+  prev.index === next.index &&
+  prev.collapsed === next.collapsed &&
+  prev.isPlayingLayer === next.isPlayingLayer &&
+  prev.isSoloLayer === next.isSoloLayer &&
+  prev.adaptiveEnabled === next.adaptiveEnabled &&
+  prev.customSamples === next.customSamples
+);

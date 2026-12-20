@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Save,
   Search,
+  Settings2,
   Sparkles,
   Trash2,
   Upload,
@@ -40,24 +41,34 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useProjectStore } from "@/stores/project-store";
-import type { CustomSampleKind } from "@/types/project";
+import type { CustomSampleKind, ProjectGroup } from "@/types/project";
 import type { EarthyAccent } from "@/types/track";
 
+const ACCENT_OPTIONS: { id: EarthyAccent; label: string; hex: string }[] = [
+  { id: "terracotta", label: "Ember", hex: "#e87a4d" },
+  { id: "ochre", label: "Amber", hex: "#e8b45a" },
+  { id: "sage", label: "Moss", hex: "#8fbf84" },
+  { id: "eucalyptus", label: "Slate", hex: "#7ab3bd" },
+  { id: "plum", label: "Heather", hex: "#c48ec0" },
+];
+
 const ACCENT_HEX: Record<EarthyAccent, string> = {
-  sage: "#a3b899",
-  terracotta: "#d4957e",
-  ochre: "#d9be8b",
-  plum: "#b59ab3",
-  eucalyptus: "#8faab0",
+  sage: "#8fbf84",
+  terracotta: "#e87a4d",
+  ochre: "#e8b45a",
+  plum: "#c48ec0",
+  eucalyptus: "#7ab3bd",
 };
 
 interface ProjectOverviewProps {
   onRequestCloseProject: () => void;
+  onDiscardAll?: () => void;
   onOpenBatchExport?: () => void;
 }
 
 export function ProjectOverview({
   onRequestCloseProject,
+  onDiscardAll,
   onOpenBatchExport,
 }: ProjectOverviewProps) {
   const {
@@ -72,6 +83,7 @@ export function ProjectOverview({
     duplicateTrack,
     deleteTrack,
     saveAllDirty,
+    updateGroups,
     importSample,
     removeSample,
     restoreRecoverySnapshot,
@@ -85,6 +97,11 @@ export function ProjectOverview({
   const [newTrackOpen, setNewTrackOpen] = React.useState(false);
   const [newTrackTitle, setNewTrackTitle] = React.useState("");
   const [newTrackGroup, setNewTrackGroup] = React.useState<string>("none");
+
+  const [groupsOpen, setGroupsOpen] = React.useState(false);
+  const [draftGroups, setDraftGroups] = React.useState<ProjectGroup[]>([]);
+  const [newGroupLabel, setNewGroupLabel] = React.useState("");
+  const [newGroupAccent, setNewGroupAccent] = React.useState<EarthyAccent>("terracotta");
 
   const [samplesOpen, setSamplesOpen] = React.useState(false);
   const [sampleKind, setSampleKind] = React.useState<CustomSampleKind>("oneshot");
@@ -158,10 +175,23 @@ export function ProjectOverview({
 
           <div className="flex flex-wrap items-center gap-2">
             {dirtyTrackIds.size > 0 && (
-              <Button size="sm" variant="secondary" onClick={() => void saveAllDirty()}>
-                <Save className="h-3.5 w-3.5" />
-                Save All
-              </Button>
+              <>
+                {onDiscardAll && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-destructive/40 text-destructive hover:bg-destructive/15 hover:text-destructive"
+                    onClick={onDiscardAll}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Discard All
+                  </Button>
+                )}
+                <Button size="sm" variant="secondary" onClick={() => void saveAllDirty()}>
+                  <Save className="h-3.5 w-3.5" />
+                  Save All
+                </Button>
+              </>
             )}
             <Button size="sm" variant="outline" onClick={() => setSamplesOpen(true)}>
               <Music className="h-3.5 w-3.5" />
@@ -252,6 +282,20 @@ export function ProjectOverview({
                   </Button>
                 );
               })}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => {
+                  setDraftGroups(structuredClone(project.groups));
+                  setNewGroupLabel("");
+                  setGroupsOpen(true);
+                }}
+                title="Edit project track groups"
+              >
+                <Settings2 className="h-3.5 w-3.5" />
+                Edit Groups
+              </Button>
             </div>
 
             <div className="flex items-center gap-2">
@@ -444,6 +488,186 @@ export function ProjectOverview({
               <Button type="submit">Create Track</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manage Project Groups Dialog */}
+      <Dialog open={groupsOpen} onOpenChange={setGroupsOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Project Track Groups</DialogTitle>
+            <DialogDescription>
+              Groups are saved in this project&apos;s{" "}
+              <code className="font-mono text-xs">castrum-project.json</code>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2.5">
+            {draftGroups.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border py-5 text-center text-xs text-muted-foreground">
+                No groups configured. Add one below to organize tracks.
+              </p>
+            ) : (
+              draftGroups.map((g, idx) => (
+                <div
+                  key={g.id}
+                  className="flex items-center gap-2 rounded-lg border border-border bg-card/80 p-2"
+                >
+                  <Select
+                    value={g.accent}
+                    onValueChange={(val) =>
+                      setDraftGroups((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, accent: val as EarthyAccent } : item
+                        )
+                      )
+                    }
+                  >
+                    <SelectTrigger className="h-8 w-28 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ACCENT_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.id} value={opt.id}>
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className="h-2.5 w-2.5 rounded-full"
+                              style={{ backgroundColor: opt.hex }}
+                            />
+                            {opt.label}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Input
+                    value={g.label}
+                    onChange={(e) =>
+                      setDraftGroups((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, label: e.target.value } : item
+                        )
+                      )
+                    }
+                    className="h-8 flex-1 text-xs"
+                    placeholder="Group name"
+                  />
+
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                    onClick={() =>
+                      setDraftGroups((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    title="Delete group"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ))
+            )}
+
+            <div className="flex items-center gap-2 pt-1">
+              <Select
+                value={newGroupAccent}
+                onValueChange={(val) => setNewGroupAccent(val as EarthyAccent)}
+              >
+                <SelectTrigger className="h-8 w-28 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ACCENT_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.id}>
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: opt.hex }}
+                        />
+                        {opt.label}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                value={newGroupLabel}
+                onChange={(e) => setNewGroupLabel(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newGroupLabel.trim()) {
+                    e.preventDefault();
+                    const slug =
+                      newGroupLabel
+                        .trim()
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, "_")
+                        .replace(/^_+|_+$/g, "") || `group_${Date.now().toString(36)}`;
+                    const uniqueId = draftGroups.some((g) => g.id === slug)
+                      ? `${slug}_${Date.now().toString(36)}`
+                      : slug;
+                    setDraftGroups((prev) => [
+                      ...prev,
+                      { id: uniqueId, label: newGroupLabel.trim(), accent: newGroupAccent },
+                    ]);
+                    setNewGroupLabel("");
+                  }
+                }}
+                placeholder="New group name..."
+                className="h-8 flex-1 text-xs"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!newGroupLabel.trim()}
+                onClick={() => {
+                  if (!newGroupLabel.trim()) return;
+                  const slug =
+                    newGroupLabel
+                      .trim()
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, "_")
+                      .replace(/^_+|_+$/g, "") || `group_${Date.now().toString(36)}`;
+                  const uniqueId = draftGroups.some((g) => g.id === slug)
+                    ? `${slug}_${Date.now().toString(36)}`
+                    : slug;
+                  setDraftGroups((prev) => [
+                    ...prev,
+                    { id: uniqueId, label: newGroupLabel.trim(), accent: newGroupAccent },
+                  ]);
+                  setNewGroupLabel("");
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add
+              </Button>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setGroupsOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                const cleaned = draftGroups
+                  .map((g) => ({ ...g, label: g.label.trim() }))
+                  .filter((g) => g.label.length > 0);
+                await updateGroups(cleaned);
+                if (
+                  activeGroup !== "all" &&
+                  !cleaned.some((g) => g.id === activeGroup)
+                ) {
+                  setActiveGroup("all");
+                }
+                setGroupsOpen(false);
+              }}
+            >
+              Save Groups
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

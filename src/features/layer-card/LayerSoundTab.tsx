@@ -195,226 +195,259 @@ export function LayerSoundTab({
         </div>
       </div>
 
-      {/* Main Mixer & Filter Knobs */}
-      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border/60 bg-background/40 px-4 py-3">
-        <Knob
-          label="Gain"
-          value={layer.gain}
-          min={0}
-          max={1.4}
-          step={0.01}
-          defaultValue={0.75}
-          accentHex={accentHex}
-          formatValue={(v) => `${Math.round(v * 100)}%`}
-          onChange={(gain) => onPreviewUpdate({ gain })}
-          onCommit={() => onCommitUpdate()}
-          docKey="gain"
-        />
-        <Knob
-          label="Cutoff"
-          value={layer.lpf}
-          min={180}
-          max={16000}
-          logarithmic
-          defaultValue={4000}
-          accentHex={accentHex}
-          formatValue={(v) =>
-            v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`
-          }
-          onChange={(lpf) => onPreviewUpdate({ lpf })}
-          onCommit={() => onCommitUpdate()}
-          docKey="lpf"
-        />
-        <Knob
-          label="Res Q"
-          value={layer.lpq}
-          min={0}
-          max={12}
-          step={0.1}
-          defaultValue={1}
-          accentHex={accentHex}
-          formatValue={(v) => v.toFixed(1)}
-          onChange={(lpq) => onPreviewUpdate({ lpq })}
-          onCommit={() => onCommitUpdate()}
-          docKey="lpq"
-        />
-        <Knob
-          label="HPF"
-          value={layer.hpf ?? 0}
-          min={0}
-          max={1200}
-          step={10}
-          defaultValue={0}
-          accentHex={accentHex}
-          formatValue={(v) => (v <= 20 ? "Off" : `${Math.round(v)}`)}
-          onChange={(hpf) => onPreviewUpdate({ hpf })}
-          onCommit={() => onCommitUpdate()}
-          docKey="hpf"
-        />
-        <Knob
-          label="Room"
-          value={layer.room}
-          min={0}
-          max={1}
-          step={0.01}
-          defaultValue={0.25}
-          accentHex={accentHex}
-          formatValue={(v) => `${Math.round(v * 100)}%`}
-          onChange={(room) => onPreviewUpdate({ room })}
-          onCommit={() => onCommitUpdate()}
-          docKey="room"
-        />
-        <Knob
-          label="Delay"
-          value={layer.delay}
-          min={0}
-          max={0.8}
-          step={0.01}
-          defaultValue={0}
-          accentHex={accentHex}
-          formatValue={(v) => `${Math.round(v * 100)}%`}
-          onChange={(delay) => onPreviewUpdate({ delay })}
-          onCommit={() => onCommitUpdate()}
-          docKey="delay"
-        />
-        <Knob
-          label="Grit"
-          value={layer.grit}
-          min={0}
-          max={1}
-          step={0.01}
-          defaultValue={0}
-          accentHex={accentHex}
-          formatValue={(v) => `${Math.round(v * 100)}%`}
-          onChange={(grit) => onPreviewUpdate({ grit })}
-          onCommit={() => onCommitUpdate()}
-          docKey="grit"
-        />
-        <Knob
-          label="Pan"
-          value={layer.pan}
-          min={-1}
-          max={1}
-          step={0.02}
-          defaultValue={0}
-          bipolar
-          accentHex={accentHex}
-          formatValue={(v) =>
-            Math.abs(v) < 0.04
-              ? "C"
-              : v < 0
-                ? `${Math.round(-v * 100)}L`
-                : `${Math.round(v * 100)}R`
-          }
-          onChange={(pan) => onPreviewUpdate({ pan })}
-          onCommit={() => onCommitUpdate()}
-          docKey="pan"
-        />
-      </div>
-
-      {/* Expanded Melodic Synth Shaping (Full ADSR + FM + Unison + SubOsc) */}
-      {layer.mode === "notes" && (
-        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border/60 bg-background/30 px-4 py-2.5">
+      {/* Single-Row Scrollable Knobs with Section Dividers */}
+      <div className="flex items-center gap-3 overflow-x-auto rounded-lg border border-border/60 bg-background/40 px-3 py-2">
+        {/* Mix */}
+        <div className="flex shrink-0 items-center gap-3">
           <Knob
-            label="Attack"
-            value={layer.attack}
-            min={0.002}
-            max={1.5}
-            step={0.005}
-            defaultValue={0.02}
-            accentHex={accentHex}
-            formatValue={(v) => `${v.toFixed(2)}s`}
-            onChange={(attack) => onPreviewUpdate({ attack })}
-            onCommit={() => onCommitUpdate()}
-            docKey="attack"
-            size={42}
-          />
-          <Knob
-            label="Decay"
-            value={layer.decay ?? 0.35}
-            min={0.02}
-            max={2.5}
-            step={0.01}
-            defaultValue={0.35}
-            accentHex={accentHex}
-            formatValue={(v) => `${v.toFixed(2)}s`}
-            onChange={(decay) => onPreviewUpdate({ decay })}
-            onCommit={() => onCommitUpdate()}
-            docKey="decay"
-            size={42}
-          />
-          <Knob
-            label="Sustain"
-            value={layer.sustain ?? 0.75}
+            label="Gain"
+            value={layer.gain}
             min={0}
-            max={1}
+            max={1.4}
             step={0.01}
             defaultValue={0.75}
             accentHex={accentHex}
+            size={38}
             formatValue={(v) => `${Math.round(v * 100)}%`}
-            onChange={(sustain) => onPreviewUpdate({ sustain })}
+            onChange={(gain) => onPreviewUpdate({ gain })}
             onCommit={() => onCommitUpdate()}
-            docKey="sustain"
-            size={42}
+            docKey="gain"
           />
           <Knob
-            label="Release"
-            value={layer.release}
-            min={0.05}
-            max={2.5}
-            step={0.01}
-            defaultValue={0.45}
-            accentHex={accentHex}
-            formatValue={(v) => `${v.toFixed(2)}s`}
-            onChange={(release) => onPreviewUpdate({ release })}
-            onCommit={() => onCommitUpdate()}
-            docKey="release"
-            size={42}
-          />
-          <Knob
-            label="FM"
-            value={layer.fmDepth}
-            min={0}
-            max={6}
-            step={0.05}
-            defaultValue={0}
-            accentHex={accentHex}
-            formatValue={(v) => v.toFixed(1)}
-            onChange={(fmDepth) => onPreviewUpdate({ fmDepth })}
-            onCommit={() => onCommitUpdate()}
-            docKey="fmDepth"
-            size={42}
-          />
-          <Knob
-            label="Unison"
-            value={layer.unison ?? 0}
-            min={0}
+            label="Pan"
+            value={layer.pan}
+            min={-1}
             max={1}
             step={0.02}
             defaultValue={0}
+            bipolar
             accentHex={accentHex}
-            formatValue={(v) => `${Math.round(v * 100)}%`}
-            onChange={(unison) => onPreviewUpdate({ unison })}
+            size={38}
+            formatValue={(v) =>
+              Math.abs(v) < 0.04
+                ? "C"
+                : v < 0
+                  ? `${Math.round(-v * 100)}L`
+                  : `${Math.round(v * 100)}R`
+            }
+            onChange={(pan) => onPreviewUpdate({ pan })}
             onCommit={() => onCommitUpdate()}
-            docKey="unison"
-            size={42}
-          />
-          <Knob
-            label="Sub -12"
-            value={layer.subOsc ?? 0}
-            min={0}
-            max={0.8}
-            step={0.02}
-            defaultValue={0}
-            accentHex={accentHex}
-            formatValue={(v) => `${Math.round(v * 100)}%`}
-            onChange={(subOsc) => onPreviewUpdate({ subOsc })}
-            onCommit={() => onCommitUpdate()}
-            docKey="subOsc"
-            size={42}
+            docKey="pan"
           />
         </div>
-      )}
+
+        <div className="h-10 w-px shrink-0 bg-border/70" />
+
+        {/* Filter */}
+        <div className="flex shrink-0 items-center gap-3">
+          <Knob
+            label="Cutoff"
+            value={layer.lpf}
+            min={180}
+            max={16000}
+            logarithmic
+            defaultValue={4000}
+            accentHex={accentHex}
+            size={38}
+            formatValue={(v) =>
+              v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`
+            }
+            onChange={(lpf) => onPreviewUpdate({ lpf })}
+            onCommit={() => onCommitUpdate()}
+            docKey="lpf"
+          />
+          <Knob
+            label="Res Q"
+            value={layer.lpq}
+            min={0}
+            max={12}
+            step={0.1}
+            defaultValue={1}
+            accentHex={accentHex}
+            size={38}
+            formatValue={(v) => v.toFixed(1)}
+            onChange={(lpq) => onPreviewUpdate({ lpq })}
+            onCommit={() => onCommitUpdate()}
+            docKey="lpq"
+          />
+          <Knob
+            label="HPF"
+            value={layer.hpf ?? 0}
+            min={0}
+            max={1200}
+            step={10}
+            defaultValue={0}
+            accentHex={accentHex}
+            size={38}
+            formatValue={(v) => (v <= 20 ? "Off" : `${Math.round(v)}`)}
+            onChange={(hpf) => onPreviewUpdate({ hpf })}
+            onCommit={() => onCommitUpdate()}
+            docKey="hpf"
+          />
+        </div>
+
+        <div className="h-10 w-px shrink-0 bg-border/70" />
+
+        {/* FX */}
+        <div className="flex shrink-0 items-center gap-3">
+          <Knob
+            label="Room"
+            value={layer.room}
+            min={0}
+            max={1}
+            step={0.01}
+            defaultValue={0.25}
+            accentHex={accentHex}
+            size={38}
+            formatValue={(v) => `${Math.round(v * 100)}%`}
+            onChange={(room) => onPreviewUpdate({ room })}
+            onCommit={() => onCommitUpdate()}
+            docKey="room"
+          />
+          <Knob
+            label="Delay"
+            value={layer.delay}
+            min={0}
+            max={0.8}
+            step={0.01}
+            defaultValue={0}
+            accentHex={accentHex}
+            size={38}
+            formatValue={(v) => `${Math.round(v * 100)}%`}
+            onChange={(delay) => onPreviewUpdate({ delay })}
+            onCommit={() => onCommitUpdate()}
+            docKey="delay"
+          />
+          <Knob
+            label="Grit"
+            value={layer.grit}
+            min={0}
+            max={1}
+            step={0.01}
+            defaultValue={0}
+            accentHex={accentHex}
+            size={38}
+            formatValue={(v) => `${Math.round(v * 100)}%`}
+            onChange={(grit) => onPreviewUpdate({ grit })}
+            onCommit={() => onCommitUpdate()}
+            docKey="grit"
+          />
+        </div>
+
+        {layer.mode === "notes" && (
+          <>
+            <div className="h-10 w-px shrink-0 bg-border/70" />
+
+            {/* ADSR Envelope */}
+            <div className="flex shrink-0 items-center gap-3">
+              <Knob
+                label="Attack"
+                value={layer.attack}
+                min={0.002}
+                max={1.5}
+                step={0.005}
+                defaultValue={0.02}
+                accentHex={accentHex}
+                size={38}
+                formatValue={(v) => `${v.toFixed(2)}s`}
+                onChange={(attack) => onPreviewUpdate({ attack })}
+                onCommit={() => onCommitUpdate()}
+                docKey="attack"
+              />
+              <Knob
+                label="Decay"
+                value={layer.decay ?? 0.35}
+                min={0.02}
+                max={2.5}
+                step={0.01}
+                defaultValue={0.35}
+                accentHex={accentHex}
+                size={38}
+                formatValue={(v) => `${v.toFixed(2)}s`}
+                onChange={(decay) => onPreviewUpdate({ decay })}
+                onCommit={() => onCommitUpdate()}
+                docKey="decay"
+              />
+              <Knob
+                label="Sustain"
+                value={layer.sustain ?? 0.75}
+                min={0}
+                max={1}
+                step={0.01}
+                defaultValue={0.75}
+                accentHex={accentHex}
+                size={38}
+                formatValue={(v) => `${Math.round(v * 100)}%`}
+                onChange={(sustain) => onPreviewUpdate({ sustain })}
+                onCommit={() => onCommitUpdate()}
+                docKey="sustain"
+              />
+              <Knob
+                label="Release"
+                value={layer.release}
+                min={0.05}
+                max={2.5}
+                step={0.01}
+                defaultValue={0.45}
+                accentHex={accentHex}
+                size={38}
+                formatValue={(v) => `${v.toFixed(2)}s`}
+                onChange={(release) => onPreviewUpdate({ release })}
+                onCommit={() => onCommitUpdate()}
+                docKey="release"
+              />
+            </div>
+
+            <div className="h-10 w-px shrink-0 bg-border/70" />
+
+            {/* Synth Voice Shaping */}
+            <div className="flex shrink-0 items-center gap-3">
+              <Knob
+                label="FM"
+                value={layer.fmDepth}
+                min={0}
+                max={6}
+                step={0.05}
+                defaultValue={0}
+                accentHex={accentHex}
+                size={38}
+                formatValue={(v) => v.toFixed(1)}
+                onChange={(fmDepth) => onPreviewUpdate({ fmDepth })}
+                onCommit={() => onCommitUpdate()}
+                docKey="fmDepth"
+              />
+              <Knob
+                label="Unison"
+                value={layer.unison ?? 0}
+                min={0}
+                max={1}
+                step={0.02}
+                defaultValue={0}
+                accentHex={accentHex}
+                size={38}
+                formatValue={(v) => `${Math.round(v * 100)}%`}
+                onChange={(unison) => onPreviewUpdate({ unison })}
+                onCommit={() => onCommitUpdate()}
+                docKey="unison"
+              />
+              <Knob
+                label="Sub -12"
+                value={layer.subOsc ?? 0}
+                min={0}
+                max={0.8}
+                step={0.02}
+                defaultValue={0}
+                accentHex={accentHex}
+                size={38}
+                formatValue={(v) => `${Math.round(v * 100)}%`}
+                onChange={(subOsc) => onPreviewUpdate({ subOsc })}
+                onCommit={() => onCommitUpdate()}
+                docKey="subOsc"
+              />
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

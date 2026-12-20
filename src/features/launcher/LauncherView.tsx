@@ -82,7 +82,7 @@ export function LauncherView() {
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">Castrum WS</h1>
             <p className="text-sm text-muted-foreground">
-              Standalone Strudel music workstation • Git-friendly project folders
+              Standalone Strudel music workstation
             </p>
           </div>
         </div>

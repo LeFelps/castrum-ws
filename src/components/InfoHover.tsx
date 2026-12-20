@@ -6,6 +6,7 @@ import {
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import { HELP_DOCS, type HelpDoc, type HelpDocKey } from "@/data/help-docs";
+import { usePreferencesStore } from "@/stores/preferences-store";
 import { cn } from "@/lib/utils";
 
 interface InfoHoverProps {
@@ -29,8 +30,17 @@ export function InfoHover({
   disabled = false,
   className,
 }: InfoHoverProps) {
+  const showHelperTooltips = usePreferencesStore((s) => s.showHelperTooltips);
   const resolved: HelpDoc | null = doc ?? (docKey ? HELP_DOCS[docKey] : null);
-  if (!resolved) return <>{children}</>;
+  if (!resolved || !showHelperTooltips) {
+    return className ? (
+      <div className={cn("inline-flex items-center gap-1", className)}>
+        {children}
+      </div>
+    ) : (
+      <>{children}</>
+    );
+  }
 
   return (
     <HoverCard

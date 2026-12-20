@@ -11,7 +11,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { ACCENT_COLORS, ROLE_META } from "@/data/instruments";
-import { TrackWaveform } from "@/components/TrackWaveform";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -103,12 +102,6 @@ export function LayerHeader({
       </div>
 
       <div className="flex items-center gap-2">
-        <TrackWaveform
-          analyzerId={index + 1}
-          accentHex={accent.hex}
-          isActive={isPlayingLayer}
-        />
-
         <Switch
           checked={layer.enabled}
           onCheckedChange={(enabled) => onUpdate({ enabled })}
