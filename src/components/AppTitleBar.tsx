@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronUp,
   Diamond,
-  Disc3,
   Download,
   FolderOpen,
   FolderPlus,
@@ -18,6 +17,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
+import logo from "@/assets/castrum.svg";
 import { castrumApi } from "@/bridge/castrum-api";
 import { usePreferencesStore } from "@/stores/preferences-store";
 import { cn } from "@/lib/utils";
@@ -111,7 +111,11 @@ export function AppTitleBar({
         onDoubleClick={(e) => e.stopPropagation()}
       >
         <div className="mr-1.5 flex items-center gap-1.5 px-1.5 text-primary">
-          <Disc3 className="h-4 w-4" />
+          <span
+            aria-hidden="true"
+            className="size-4 bg-current"
+            style={{ mask: `url("${logo}") center / contain no-repeat` }}
+          />
           <span className="hidden text-[11px] font-bold tracking-wider uppercase sm:inline">
             Castrum
           </span>
