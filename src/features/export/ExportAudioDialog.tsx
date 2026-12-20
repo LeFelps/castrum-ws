@@ -90,6 +90,10 @@ export function ExportAudioDialog({
     ? computeRecommendedLoopBars(activeTrack)
     : null;
 
+  const needsFfmpeg =
+    config.format !== "wav" ||
+    (config.exportFullMix && config.fullMixFormat !== "wav");
+
   const handleExport = async () => {
     setIsExporting(true);
     setErrorMsg(null);
@@ -99,13 +103,16 @@ export function ExportAudioDialog({
     try {
       await onSaveExportConfig(config);
       const existingManifest = await castrumApi.readManifest(projectDir, config);
+      const canMergeExisting =
+        existingManifest !== null &&
+        existingManifest.sampleRate === config.sampleRate;
       const nextManifest: SoundtrackManifest = {
         schemaVersion: 1,
         generator: "castrum-ws",
         projectName: project.name,
         generatedAt: new Date().toISOString(),
         sampleRate: config.sampleRate,
-        tracks: { ...(existingManifest?.tracks ?? {}) },
+        tracks: canMergeExisting ? { ...existingManifest.tracks } : {},
       };
 
       const targets =
@@ -118,11 +125,38 @@ export function ExportAudioDialog({
         const track = targets[i];
         const contentHash = await castrumApi.computeTrackHash(track, config);
 
+        const prevEntry = canMergeExisting
+          ? existingManifest?.tracks[track.id]
+          : undefined;
+
         if (
           mode === "batch" &&
           skipUnchanged &&
-          existingManifest?.tracks[track.id]?.contentHash === contentHash
+          prevEntry &&
+          prevEntry.contentHash === contentHash
         ) {
+          // Audio unchanged — still refresh non-audio manifest metadata (labels, thresholds, tags)
+          nextManifest.tracks[track.id] = {
+            ...prevEntry,
+            title: track.title,
+            group: track.groupId,
+            tags: track.tags,
+            musicalKey: track.musicalKey,
+            adaptive: { ...track.adaptive },
+            metadata: { ...track.metadata },
+            stems: prevEntry.stems.map((stem) => {
+              const layer = track.layers.find((l) => l.id === stem.id);
+              if (!layer) return stem;
+              return {
+                ...stem,
+                name: layer.name,
+                role: layer.role,
+                stageLabel: layer.adaptive.stageLabel,
+                unlockThreshold: layer.adaptive.unlockThreshold,
+                fadeInSec: layer.adaptive.fadeInSec,
+              };
+            }),
+          };
           skippedCount++;
           continue;
         }
@@ -217,10 +251,10 @@ export function ExportAudioDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          {ffmpegOk === false && (
+          {ffmpegOk === false && needsFfmpeg && (
             <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive-foreground">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              System ffmpeg was not found on PATH. OGG/MP3 encoding requires ffmpeg.
+              System ffmpeg was not found on PATH. OGG/MP3 encoding requires ffmpeg (WAV export still works).
             </div>
           )}
 
@@ -448,7 +482,7 @@ export function ExportAudioDialog({
           </Button>
           <Button
             type="button"
-            disabled={isExporting || ffmpegOk === false}
+            disabled={isExporting || (ffmpegOk === false && needsFfmpeg)}
             onClick={() => void handleExport()}
           >
             <Download className="h-3.5 w-3.5" />

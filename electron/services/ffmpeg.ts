@@ -132,6 +132,8 @@ export function computeTrackContentHash(
       delay: l.delay,
       delayTime: l.delayTime,
       delayFeedback: l.delayFeedback,
+      clip: l.clip,
+      vibrato: l.vibrato,
       grit: l.grit,
       attack: l.attack,
       decay: l.decay,
