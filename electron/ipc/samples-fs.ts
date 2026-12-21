@@ -1,3 +1,4 @@
+import { projectEdit } from "../services/project-git";
 import { BrowserWindow, dialog, ipcMain } from "electron";
 import {
   importCustomSample,
@@ -28,14 +29,14 @@ export function registerSamplesFsIpc(getMainWindow: () => BrowserWindow | null):
       sourceFilePath: string,
       options: ImportSampleOptions
     ) => {
-      return importCustomSample(projectDir, sourceFilePath, options);
+      return projectEdit(projectDir, () => importCustomSample(projectDir, sourceFilePath, options));
     }
   );
 
   ipcMain.handle(
     "castrum:samples:remove",
     async (_event, projectDir: string, sampleId: string) => {
-      return removeCustomSample(projectDir, sampleId);
+      return projectEdit(projectDir, () => removeCustomSample(projectDir, sampleId));
     }
   );
 }

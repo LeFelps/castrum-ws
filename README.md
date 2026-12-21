@@ -11,6 +11,28 @@ Standalone desktop **Strudel** music workstation built with Electron, React 19, 
 - **Grid-Slot & Sub-Section Pattern Studio** with selectable density, implicit empty slots, and `@dnd-kit` drag-and-drop
 - **Cycle-exact seamless audio export** (`.ogg` / `.wav` stems + full stereo mix + `soundtrack-manifest.json`)
 
+## Local Git history
+
+In a standalone project folder, choose **Enable Git** in the project overview. Confirm your author name and email to save the first commit on `main`. Git is bundled. This works offline and uploads nothing.
+
+**Save & Commit** (Ctrl/Cmd+S) records the whole project, including changes to samples and patterns already written to disk. Unchanged saves skip the commit. Projects without Git keep their usual track saves. Castrum leaves existing repositories and projects nested inside other repositories alone.
+
+Use any Git client to inspect history. Finish any external merge or staged commit before saving in Castrum. If a commit fails after saving, the files remain on disk and you can retry. Absolute export destinations stay local. The generated README and .gitignore preserve text outside their Castrum sections.
+
+## Share a private project
+
+Choose **Share** after enabling Git. Sign in, review the outgoing history, then **Create & Publish** or connect a compatible private repository. Invite collaborators and copy the link. An invited musician accepts the GitHub invitation and uses **Add from GitHub** in the launcher. The project is downloaded into a fresh folder. Personal repositories support editors only. Organization repositories can also support viewers.
+
+- **Ctrl/Cmd+Shift+G** opens Source Control. Select **History** to preview, tag, restore or undo a merge. Restores create new commits.
+- **Ctrl/Cmd+Shift+P** opens the publication review. Publish explicitly after each merge. Branches and tags are published separately.
+- **Ctrl/Cmd+Shift+L** opens Pull. Fetch checks for changes in the background. Pull applies them after confirmation. Resolve conflicts by choosing a version or keeping both when offered.
+- If another Git client changes the working files, use **Reload from disk**. Pending track edits stay in memory. Check those edits before saving.
+- Shared revisions must contain only portable Castrum files. Enabled raw JavaScript layers are blocked in shared revisions and history previews. Audio uses ordinary Git blobs, with a 100 MiB limit per file. Publishing includes historical files, commit names and email addresses.
+
+### GitHub sign-in setup
+
+Castrum ships with its public GitHub OAuth client ID. Choose **Sign in with GitHub** and enter the displayed code in your browser. For a custom OAuth app, enable device flow and override `CASTRUM_GITHUB_CLIENT_ID` at build or launch time, or set the same repository variable for desktop package builds. Never provide a client secret. The app requests `repo` and `read:org`. Tokens use Electron safe storage when an encrypted backend is available and otherwise remain in memory for the session. Sign out clears the local token. Disconnect removes the project remote and keeps both copies of the repository.
+
 ## Development
 ```bash
 pnpm install

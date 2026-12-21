@@ -4,6 +4,7 @@ import path from "node:path";
 import { registerUpdates } from "./ipc/updates";
 import { app, autoUpdater, BrowserWindow, ipcMain, Menu, MessageChannelMain, shell } from "electron";
 import { registerAudioExportIpc } from "./ipc/audio-export";
+import { registerSourceControl } from "./ipc/source-control";
 import { registerProjectFsIpc } from "./ipc/project-fs";
 import { registerSamplesFsIpc } from "./ipc/samples-fs";
 import {
@@ -391,6 +392,7 @@ app.whenReady().then(() => {
     allowWindowClose = true;
   });
   registerProjectFsIpc(() => mainWindow);
+  registerSourceControl(() => mainWindow);
   registerSamplesFsIpc(() => mainWindow);
   registerAudioExportIpc();
   Menu.setApplicationMenu(buildAppMenu(() => mainWindow));

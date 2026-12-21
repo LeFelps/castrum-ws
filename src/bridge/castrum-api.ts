@@ -29,6 +29,13 @@ function requireElectron(feature: string): never {
 }
 
 export const castrumApi: CastrumBridge = {
+  sourceStatus: (dir,full)=>window.castrum?.sourceStatus(dir,full)??requireElectron("Source Control"),
+  sourceDetail: (dir,oid)=>window.castrum?.sourceDetail(dir,oid)??requireElectron("Source Control"),
+  sourcePreview: (dir,oid)=>window.castrum?.sourcePreview(dir,oid)??requireElectron("Source Control"),
+  sourceApply: (dir,action)=>window.castrum?.sourceApply(dir,action)??requireElectron("Source Control"),
+  github: (request)=>window.castrum?.github(request)??requireElectron("GitHub"),
+  gitIdentity: (dir) => window.castrum?.gitIdentity(dir) ?? requireElectron("gitIdentity"),
+  commitProject: (dir, author) => window.castrum?.commitProject(dir, author) ?? requireElectron("commitProject"),
   getUpdateState: async () => window.castrum?.getUpdateState() ??
     { status: "disabled", channel: "stable", version: "web" },
   checkUpdates: async (channel) => window.castrum?.checkUpdates(channel),

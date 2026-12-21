@@ -1,3 +1,5 @@
+import { SourceControl } from "@/features/source-control/SourceControl";
+import {useProjectStore} from "@/stores/project-store";
 import type { UpdateState } from "../../electron/services/updates";
 import { UpdatePreferences } from "./UpdatePreferences";
 import * as React from "react";
@@ -25,6 +27,7 @@ import { usePreferencesStore } from "@/stores/preferences-store";
 import { cn } from "@/lib/utils";
 
 interface AppTitleBarProps {
+  branch?: string;
   projectName: string | null;
   trackTitle: string | null;
   dirtyCount: number;
@@ -46,6 +49,7 @@ interface AppTitleBarProps {
 type OpenMenuId = "file" | "edit" | "view" | "preferences" | null;
 
 export function AppTitleBar({
+  branch,
   projectName,
   trackTitle,
   dirtyCount,
@@ -114,6 +118,7 @@ export function AppTitleBar({
     fn();
   };
 
+  const dir=useProjectStore(s=>s.projectDir);
   const titleLabel = trackTitle
     ? `${trackTitle} — ${projectName ?? "Castrum WS"}`
     : projectName ?? "Castrum WS";
@@ -176,7 +181,7 @@ export function AppTitleBar({
                 icon={<Save className="h-3.5 w-3.5" />}
                 label="Save"
                 shortcut="Ctrl+S"
-                disabled={!hasProject || dirtyCount === 0}
+                disabled={!hasProject || (!branch && dirtyCount === 0)}
                 onClick={() => runAction(onSave)}
               />
               <MenuItem
@@ -349,6 +354,7 @@ export function AppTitleBar({
         )}
       </div>
 
+      {branch && dir && <SourceControl key={dir} dir={dir}/>}
       {/* Right: KDE Breeze-style circular window controls */}
       <div
         className="titlebar-no-drag flex items-center gap-1 pr-0.5"

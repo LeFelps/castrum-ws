@@ -13,6 +13,7 @@ permissions:
   contents: read
 
 env:
+  CASTRUM_GITHUB_CLIENT_ID: ${{ vars.CASTRUM_GITHUB_CLIENT_ID }}
   TAG: ${{ inputs.tag || 'nightly' }}
 
 concurrency:

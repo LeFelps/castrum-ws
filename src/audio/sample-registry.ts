@@ -36,6 +36,6 @@ export async function registerProjectCustomSamples(
   manifest: ProjectSamplesManifest
 ): Promise<void> {
   if (!manifest.samples.length) return;
-  const map = buildProjectSampleMap(manifest);
+  const map = buildProjectSampleMap(manifest, manifest.preview ? "castrum-media://preview/" : undefined);
   await samples(map);
 }

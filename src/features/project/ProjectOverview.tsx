@@ -1,3 +1,4 @@
+import { EnableGit } from "./EnableGit";
 import * as React from "react";
 import {
   Copy,
@@ -76,6 +77,8 @@ export function ProjectOverview({
     tracks,
     samples,
     dirtyTrackIds,
+    git,
+    saving,
     recoverySnapshots,
     selectTrack,
     createTrack,
@@ -102,11 +105,12 @@ export function ProjectOverview({
   const [newGroupLabel, setNewGroupLabel] = React.useState("");
   const [newGroupAccent, setNewGroupAccent] = React.useState<EarthyAccent>("terracotta");
 
+  const [sampleError, setSampleError] = React.useState("");
   const [samplesOpen, setSamplesOpen] = React.useState(false);
   const [sampleKind, setSampleKind] = React.useState<CustomSampleKind>("oneshot");
   const [sampleRootNote, setSampleRootNote] = React.useState("c4");
 
-  if (!project) return null;
+  if (!project || !projectDir) return null;
 
   const allTags = Array.from(
     new Set(tracks.flatMap((t) => t.tags))
@@ -141,10 +145,11 @@ export function ProjectOverview({
   const handleImportSample = async () => {
     const file = await castrumApi.pickSampleFile();
     if (!file) return;
+    setSampleError("");
     await importSample(file, {
       kind: sampleKind,
       rootNote: sampleKind === "chromatic" ? sampleRootNote : undefined,
-    });
+    }).catch(e => setSampleError(String(e)));
   };
 
   return (
@@ -168,9 +173,10 @@ export function ProjectOverview({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {dirtyTrackIds.size > 0 && (
+            {!git && <EnableGit dir={projectDir} />}
+            {(dirtyTrackIds.size > 0 || git) && (
               <>
-                {onDiscardAll && (
+                {dirtyTrackIds.size > 0 && onDiscardAll && (
                   <Button
                     size="sm"
                     variant="outline"
@@ -181,9 +187,9 @@ export function ProjectOverview({
                     Discard All
                   </Button>
                 )}
-                <Button size="sm" variant="secondary" onClick={() => void saveAllDirty()}>
+                <Button size="sm" variant="secondary" disabled={saving} onClick={() => void saveAllDirty()}>
                   <Save className="h-3.5 w-3.5" />
-                  Save All
+                  {git ? "Save & Commit" : "Save All"}
                 </Button>
               </>
             )}
@@ -721,6 +727,7 @@ export function ProjectOverview({
             </div>
 
             <div className="space-y-2">
+              {sampleError && <p role="alert" className="text-sm text-destructive">{sampleError}</p>}
               {samples.samples.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
                   No custom samples imported in this project yet.
@@ -746,7 +753,10 @@ export function ProjectOverview({
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      onClick={() => void removeSample(sample.id)}
+                      onClick={() => {
+                        setSampleError("");
+                        void removeSample(sample.id).catch(e => setSampleError(String(e)));
+                      }}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

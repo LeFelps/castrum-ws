@@ -49,6 +49,7 @@ interface WorkstationViewProps {
   track: TrackDocument;
   groups: ProjectGroup[];
   customSamples: ProjectSamplesManifest;
+  versioned: boolean;
   isDirty: boolean;
   dirtyCount: number;
   playback: PlaybackSnapshot;
@@ -65,6 +66,7 @@ export function WorkstationView({
   track,
   groups,
   customSamples,
+  versioned,
   isDirty,
   dirtyCount,
   playback,
@@ -264,12 +266,12 @@ export function WorkstationView({
 
             <Button
               size="sm"
-              disabled={!isDirty}
+              disabled={!versioned && !isDirty}
               onClick={onSaveTrack}
-              title="Save Track (Ctrl+S)"
+              title={versioned ? "Save and commit project (Ctrl+S)" : "Save Track (Ctrl+S)"}
             >
               <Save className="h-3.5 w-3.5" />
-              Save
+              {versioned ? "Save & Commit" : "Save"}
             </Button>
           </div>
         </div>

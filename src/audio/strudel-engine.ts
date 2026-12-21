@@ -1,5 +1,4 @@
 import type { AudioCommand, AudioEvent } from "@/audio/audio-protocol";
-import type { LoopRange } from "@/audio/strudel-compiler";
 import {
   LocalStrudelEngine,
   type PlaybackMode,
@@ -57,7 +56,6 @@ class RemoteStrudelEngineProxy {
     mutedLayerIndices: [],
     previewSectionId: null,
     intensityPct: 100,
-    loopRange: { enabled: false, startBar: 1, endBar: 4 },
     isReady: false,
     samplesLoaded: false,
     error: null,
@@ -170,22 +168,14 @@ class RemoteStrudelEngineProxy {
     this.send({ type: "applyMasterBusConfig", config });
   }
 
-  setLoopRange(range: LoopRange): void {
-    this.snapshot = { ...this.snapshot, loopRange: range };
-    for (const listener of this.listeners) {
-      listener(this.snapshot);
-    }
-    this.send({ type: "setLoopRange", range });
-  }
-
   stop(): void {
     this.send({ type: "stop" });
   }
 
-  async playTrack(track: TrackDocument): Promise<void> {
+  async playTrack(track: TrackDocument, samples?: ProjectSamplesManifest): Promise<void> {
     this.activeLoopBars = Math.max(1, track.loopBars);
     this.lastCps = track.bpm / 60 / 4;
-    this.send({ type: "playTrack", track });
+    this.send({ type: "playTrack", track, samples });
   }
 
   async playSolo(track: TrackDocument, layerIndex: number): Promise<void> {

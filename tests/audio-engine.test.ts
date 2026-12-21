@@ -54,16 +54,13 @@ describe("Phase 2 audio compiler, sample registry & master bus math", () => {
     expect(slowExpr).toContain('.s("sine").slow(4).swing(2).lpf(280).gain(0.4)');
   });
 
-  it("applies A-B bar loop zoom when loopRange targets a subset of loopBars", () => {
+  it("assigns a dedicated orbit to each playback layer", () => {
     const track = createDefaultTrack("test_track", "Test Track");
-    track.loopBars = 8;
 
     const code = compileTrackCode(track, {
       useDedicatedOrbits: true,
-      loopRange: { enabled: true, startBar: 3, endBar: 4 },
     });
 
-    expect(code).toContain(".slow(8).zoom(0.25, 0.5).fast(2)");
     expect(code).toContain(".orbit(1)");
     expect(code).toContain(".orbit(2)");
   });

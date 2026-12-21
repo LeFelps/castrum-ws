@@ -46,6 +46,7 @@ export interface CustomSampleEntry {
 }
 
 export interface ProjectSamplesManifest {
+  preview?: boolean;
   schemaVersion: 1;
   samples: CustomSampleEntry[];
 }
@@ -63,6 +64,7 @@ export interface RecoverySnapshot {
 }
 
 export interface LoadedProject {
+  git?: GitState;
   projectDir: string;
   project: CastrumProject;
   tracks: TrackDocument[];
@@ -97,4 +99,15 @@ export function createDefaultProject(name: string): CastrumProject {
     ],
     export: { ...DEFAULT_EXPORT_CONFIG },
   };
+}
+
+export interface GitAuthor {
+  name: string;
+  email: string;
+}
+
+export interface GitState {
+  branch: string;
+  message?: string;
+  warnings?: string[];
 }

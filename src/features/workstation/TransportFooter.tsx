@@ -1,12 +1,10 @@
 import * as React from "react";
-import { Activity, Play, Repeat, Sliders, Square, Volume2 } from "lucide-react";
+import { Activity, Play, Sliders, Square, Volume2 } from "lucide-react";
 import { strudelEngine, type PlaybackSnapshot } from "@/audio/strudel-engine";
-import { InfoHover } from "@/components/InfoHover";
 import { MasterMeter } from "@/components/MasterMeter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import type { TrackDocument } from "@/types/track";
 
 interface TransportFooterProps {
@@ -63,12 +61,10 @@ export function TransportFooter({
     };
   }, [isPlayingThisTrack]);
 
-  const loopRange = playback.loopRange;
-
   return (
     <div className="shrink-0 border-t border-border/80 bg-card/95 px-4 py-2.5">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-        {/* Left: Play/Stop + Bar:Beat Clock + A-B Loop */}
+        {/* Left: Play/Stop + Bar:Beat Clock */}
         <div className="flex items-center gap-2.5">
           {isPlayingThisTrack ? (
             <Button size="sm" variant="destructive" onClick={onStop}>
@@ -91,56 +87,6 @@ export function TransportFooter({
               / {track.loopBars}
             </span>
           </div>
-
-          <InfoHover docKey="abLoop">
-            <div className="flex items-center gap-1.5 rounded-md border border-border/70 bg-background/40 px-2 py-1 text-[11px]">
-              <Repeat className="h-3 w-3 text-muted-foreground" />
-              <Switch
-                checked={loopRange.enabled}
-                onCheckedChange={(enabled) =>
-                  strudelEngine.setLoopRange({
-                    enabled,
-                    startBar: Math.min(loopRange.startBar, track.loopBars),
-                    endBar: Math.min(Math.max(loopRange.endBar, loopRange.startBar), track.loopBars),
-                  })
-                }
-              />
-              {loopRange.enabled && (
-                <div className="flex items-center gap-1 font-mono">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={track.loopBars}
-                    value={loopRange.startBar}
-                    onChange={(e) => {
-                      const s = Math.max(1, Math.min(track.loopBars, Number(e.target.value) || 1));
-                      strudelEngine.setLoopRange({
-                        ...loopRange,
-                        startBar: s,
-                        endBar: Math.max(s, loopRange.endBar),
-                      });
-                    }}
-                    className="h-6 w-12 px-1 text-center text-[11px]"
-                  />
-                  <span>–</span>
-                  <Input
-                    type="number"
-                    min={loopRange.startBar}
-                    max={track.loopBars}
-                    value={loopRange.endBar}
-                    onChange={(e) => {
-                      const end = Math.max(
-                        loopRange.startBar,
-                        Math.min(track.loopBars, Number(e.target.value) || track.loopBars)
-                      );
-                      strudelEngine.setLoopRange({ ...loopRange, endBar: end });
-                    }}
-                    className="h-6 w-12 px-1 text-center text-[11px]"
-                  />
-                </div>
-              )}
-            </div>
-          </InfoHover>
         </div>
 
         {/* Center: BPM + Key */}

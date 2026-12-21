@@ -1,8 +1,11 @@
+import type { Apply, Status, Detail, Outcome, CloudRequest, CloudResult } from "../src/types/source-control";
 import type { UpdateChannel, UpdateState } from "./services/updates";
 import { contextBridge, ipcRenderer } from "electron";
 import type { SoundtrackManifest } from "../src/types/manifest";
 import type {
   CastrumProject,
+  GitAuthor,
+  GitState,
   CustomSampleKind,
   ExportConfig,
   LoadedProject,
@@ -49,6 +52,13 @@ export interface ImportSampleRequest {
 }
 
 export interface CastrumBridge {
+  sourceStatus: (dir:string, full?:boolean)=>Promise<Status>;
+  sourceDetail: (dir:string, oid:string)=>Promise<Detail>;
+  sourcePreview: (dir:string, oid:string)=>Promise<ProjectSamplesManifest>;
+  sourceApply: (dir:string, action:Apply)=>Promise<Outcome>;
+  github: (request:CloudRequest)=>Promise<CloudResult>;
+  gitIdentity: (dir: string) => Promise<GitAuthor>;
+  commitProject: (dir: string, author?: GitAuthor) => Promise<GitState>;
   getUpdateState: () => Promise<UpdateState>;
   checkUpdates: (channel?: UpdateChannel) => Promise<void>;
   installUpdate: () => Promise<void>;
@@ -127,6 +137,13 @@ export interface CastrumBridge {
 }
 
 const api: CastrumBridge = {
+  sourceStatus: (dir,full=true)=>ipcRenderer.invoke("castrum:sc:status",dir,full),
+  sourceDetail: (dir,oid)=>ipcRenderer.invoke("castrum:sc:detail",dir,oid),
+  sourcePreview: (dir,oid)=>ipcRenderer.invoke("castrum:sc:preview",dir,oid),
+  sourceApply: (dir,action)=>ipcRenderer.invoke("castrum:sc:apply",dir,action),
+  github: (request)=>ipcRenderer.invoke("castrum:sc:cloud",request),
+  gitIdentity: (dir) => ipcRenderer.invoke("castrum:git:identity", dir),
+  commitProject: (dir, author) => ipcRenderer.invoke("castrum:git:commit", dir, author),
   getUpdateState: () => ipcRenderer.invoke("updates:state"),
   checkUpdates: (channel) => ipcRenderer.invoke("updates:check", channel),
   installUpdate: () => ipcRenderer.invoke("updates:install"),

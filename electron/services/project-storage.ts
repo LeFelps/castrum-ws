@@ -1,3 +1,6 @@
+import { createReadStream } from "node:fs";
+import { lt, valid } from "semver";
+import { version } from "../../package.json";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -116,11 +119,33 @@ export async function createProjectOnDisk(
   return loadProjectFromDisk(projectDir);
 }
 
+async function localGitSettings(dir: string) {
+  const root = path.join(dir, ".git");
+  const file = path.join(root, "castrum.json");
+  try {
+    if (!(await fs.lstat(root)).isDirectory() || !(await fs.lstat(file)).isFile()) return;
+    const settings = JSON.parse(await fs.readFile(file, "utf8"));
+    const head = await fs.readFile(path.join(root, "HEAD"), "utf8");
+    return { file, settings, branch: head.trim().replace(/^ref: refs\/heads\//, "") };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+}
+
 export async function loadProjectFromDisk(dirPath: string): Promise<LoadedProject> {
   const projectDir = path.resolve(dirPath);
   const configPath = assertSafeSubpath(projectDir, PROJECT_CONFIG_FILE);
   const rawConfig = await fs.readFile(configPath, "utf8");
   const project = parseProjectJson(JSON.parse(rawConfig));
+
+  const minimum = project.metadata?.minimumCastrumVersion;
+  if (minimum && (!valid(minimum) || lt(version, minimum))) {
+    throw new Error("This project requires Castrum WS " + minimum + " or newer.");
+  }
+  const local = await localGitSettings(projectDir);
+  if (local?.settings.targetDir && project.export.targetDir === "./exports") {
+    project.export.targetDir = local.settings.targetDir;
+  }
 
   // Load tracks/*.track.json
   const tracksDir = assertSafeSubpath(projectDir, TRACKS_DIR);
@@ -176,6 +201,7 @@ export async function loadProjectFromDisk(dirPath: string): Promise<LoadedProjec
 
   return {
     projectDir,
+    git: local ? { branch: local.branch } : undefined,
     project,
     tracks,
     patterns,
@@ -189,10 +215,19 @@ export async function saveProjectConfig(
   project: CastrumProject
 ): Promise<CastrumProject> {
   const validated = parseProjectJson(project);
-  await atomicWriteJson(
-    assertSafeSubpath(projectDir, PROJECT_CONFIG_FILE),
-    validated
-  );
+  const local = await localGitSettings(projectDir);
+  if (local) {
+    const target = validated.export.targetDir;
+    const targetDir = path.win32.isAbsolute(target) || target.split(/[\\/]/).includes("..") ? target : undefined;
+    await atomicWriteJson(local.file, { ...local.settings, targetDir });
+    await atomicWriteJson(assertSafeSubpath(projectDir, PROJECT_CONFIG_FILE), {
+      ...validated,
+      metadata: { ...validated.metadata, minimumCastrumVersion: validated.metadata?.minimumCastrumVersion ?? version },
+      export: { ...validated.export, targetDir: targetDir ? "./exports" : target },
+    });
+  } else {
+    await atomicWriteJson(assertSafeSubpath(projectDir, PROJECT_CONFIG_FILE), validated);
+  }
   return validated;
 }
 
@@ -314,6 +349,12 @@ export interface ImportSampleOptions {
   rootNote?: string;
 }
 
+async function audioHash(file: string) {
+  const hash = crypto.createHash("sha256");
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
 export async function importCustomSample(
   projectDir: string,
   sourceFilePath: string,
@@ -326,22 +367,44 @@ export async function importCustomSample(
 
   const baseName = path.basename(sourceFilePath, ext);
   const sampleId = sanitizeId(options.id || baseName);
-  const fileName = `${sampleId}${ext}`;
+  let fileName = `${sampleId}${ext}`;
   const samplesDir = assertSafeSubpath(projectDir, SAMPLES_DIR);
   await fs.mkdir(samplesDir, { recursive: true });
-
-  const destPath = assertSafeSubpath(samplesDir, fileName);
-  if (path.resolve(sourceFilePath) !== destPath) {
-    await fs.copyFile(sourceFilePath, destPath);
-  }
 
   const manifestPath = assertSafeSubpath(samplesDir, SAMPLES_MANIFEST_FILE);
   let manifest: ProjectSamplesManifest = { schemaVersion: 1, samples: [] };
   try {
     const raw = await fs.readFile(manifestPath, "utf8");
     manifest = parseSamplesManifestJson(JSON.parse(raw));
-  } catch {
-    // Initialize fresh manifest
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+
+  if (await localGitSettings(projectDir)) {
+    const { size } = await fs.stat(sourceFilePath);
+    if (size > 100 * 1024 ** 2) throw new Error("Use a sample below 100 MiB.");
+    const hash = await audioHash(sourceFilePath);
+    fileName = hash + ext;
+    for (const file of new Set(manifest.samples.map(s => s.file))) {
+      const candidate = assertSafeSubpath(samplesDir, file);
+      const info = await fs.lstat(candidate);
+      if (info.isFile() && info.size === size && await audioHash(candidate) === hash) {
+        fileName = file;
+        break;
+      }
+    }
+    const destination = assertSafeSubpath(samplesDir, fileName);
+    if (!manifest.samples.some(s => s.file === fileName)) {
+      try {
+        await fs.copyFile(sourceFilePath, destination, fs.constants.COPYFILE_EXCL);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST" ||
+          !(await fs.lstat(destination)).isFile() || await audioHash(destination) !== hash) throw error;
+      }
+    }
+  } else {
+    const destPath = assertSafeSubpath(samplesDir, fileName);
+    if (path.resolve(sourceFilePath) !== destPath) await fs.copyFile(sourceFilePath, destPath);
   }
 
   const entry: CustomSampleEntry = {
@@ -384,7 +447,7 @@ export async function removeCustomSample(
   }
 
   const existing = manifest.samples.find((s) => s.id === safeId);
-  if (existing) {
+  if (existing && !manifest.samples.some(s => s.id !== safeId && s.file === existing.file)) {
     try {
       await fs.unlink(assertSafeSubpath(samplesDir, existing.file));
     } catch (err) {

@@ -1,7 +1,8 @@
+import {remember} from "../services/worktree";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
-import type { CastrumProject, RecentProjectEntry } from "../../src/types/project";
+import type { CastrumProject, GitAuthor, RecentProjectEntry } from "../../src/types/project";
 import type { SavedCustomPattern, TrackDocument } from "../../src/types/track";
 import {
   atomicWriteJson,
@@ -18,6 +19,7 @@ import {
   type CreateProjectOptions,
 } from "../services/project-storage";
 import { setActiveProjectSamplesDir } from "../services/protocol";
+import { commitProject, gitIdentity, projectEdit } from "../services/project-git";
 
 const MAX_RECENT_PROJECTS = 12;
 
@@ -53,6 +55,9 @@ async function recordRecentProject(projectDir: string, name: string): Promise<Re
 }
 
 export function registerProjectFsIpc(getMainWindow: () => BrowserWindow | null): void {
+  ipcMain.handle("castrum:git:identity", (_event, dir: string) => gitIdentity(dir));
+  ipcMain.handle("castrum:git:commit", (_event, dir: string, author?: GitAuthor) =>
+    projectEdit(dir, () => commitProject(dir, author)));
   ipcMain.handle("castrum:project:list-recent", () => readRecentProjects());
 
   ipcMain.handle("castrum:project:pick-directory", async (_event, title?: string) => {
@@ -94,6 +99,7 @@ export function registerProjectFsIpc(getMainWindow: () => BrowserWindow | null):
 
   ipcMain.handle("castrum:project:open", async (_event, dirPath: string) => {
     const loaded = await loadProjectFromDisk(dirPath);
+    if(loaded.git)await remember(loaded.projectDir);
     setActiveProjectSamplesDir(path.join(loaded.projectDir, SAMPLES_DIR));
     await recordRecentProject(loaded.projectDir, loaded.project.name);
     return loaded;
@@ -116,7 +122,7 @@ export function registerProjectFsIpc(getMainWindow: () => BrowserWindow | null):
   ipcMain.handle(
     "castrum:project:save-config",
     async (_event, projectDir: string, project: CastrumProject) => {
-      const saved = await saveProjectConfig(projectDir, project);
+      const saved = await projectEdit(projectDir, () => saveProjectConfig(projectDir, project));
       await recordRecentProject(projectDir, saved.name);
       return saved;
     }
@@ -125,21 +131,21 @@ export function registerProjectFsIpc(getMainWindow: () => BrowserWindow | null):
   ipcMain.handle(
     "castrum:track:save",
     async (_event, projectDir: string, track: TrackDocument) => {
-      return saveTrackFile(projectDir, track);
+      return projectEdit(projectDir, () => saveTrackFile(projectDir, track));
     }
   );
 
   ipcMain.handle(
     "castrum:track:delete",
     async (_event, projectDir: string, trackId: string) => {
-      await deleteTrackFile(projectDir, trackId);
+      await projectEdit(projectDir, () => deleteTrackFile(projectDir, trackId));
     }
   );
 
   ipcMain.handle(
     "castrum:patterns:save",
     async (_event, projectDir: string, patterns: SavedCustomPattern[]) => {
-      await savePatternLibrary(projectDir, patterns);
+      await projectEdit(projectDir, () => savePatternLibrary(projectDir, patterns));
     }
   );
 

@@ -6,6 +6,9 @@ import { parseByteRange } from "./byte-range";
 
 export const CASTRUM_MEDIA_SCHEME = "castrum-media";
 
+let previewDir: string | null = null;
+export function setPreviewDir(dir: string){ previewDir=dir; }
+
 let activeProjectSamplesDir: string | null = null;
 
 export function setActiveProjectSamplesDir(dir: string | null): void {
@@ -82,6 +85,8 @@ export function registerMediaProtocolHandler(): void {
     let rootDir: string | null = null;
     if (scope === "builtin") {
       rootDir = getBuiltinSamplesDir();
+    } else if (scope === "preview") {
+      rootDir = previewDir;
     } else if (scope === "project") {
       rootDir = activeProjectSamplesDir;
     }
