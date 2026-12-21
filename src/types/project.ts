@@ -52,6 +52,7 @@ export interface ProjectSamplesManifest {
 }
 
 export interface RecentProjectEntry {
+  git?: "castrum" | "external";
   path: string;
   name: string;
   lastOpenedAt: number;

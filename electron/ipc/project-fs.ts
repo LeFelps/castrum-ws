@@ -19,7 +19,7 @@ import {
   type CreateProjectOptions,
 } from "../services/project-storage";
 import { setActiveProjectSamplesDir } from "../services/protocol";
-import { canEnableGit, commitProject, gitIdentity, projectEdit } from "../services/project-git";
+import { canEnableGit, commitProject, gitIdentity, projectEdit, recentProjectGit } from "../services/project-git";
 
 const MAX_RECENT_PROJECTS = 12;
 
@@ -59,7 +59,13 @@ export function registerProjectFsIpc(getMainWindow: () => BrowserWindow | null):
   ipcMain.handle("castrum:git:identity", (_event, dir: string) => gitIdentity(dir));
   ipcMain.handle("castrum:git:commit", (_event, dir: string, author?: GitAuthor) =>
     projectEdit(dir, () => commitProject(dir, author)));
-  ipcMain.handle("castrum:project:list-recent", () => readRecentProjects());
+  ipcMain.handle("castrum:project:list-recent", async () => {
+    const entries = await readRecentProjects();
+    return Promise.all(entries.map(async (entry) => ({
+      ...entry,
+      git: await recentProjectGit(entry.path),
+    })));
+  });
 
   ipcMain.handle("castrum:project:pick-directory", async (_event, title?: string) => {
     const win = getMainWindow();

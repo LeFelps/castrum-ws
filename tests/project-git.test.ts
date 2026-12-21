@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { canEnableGit, commitProject } from "../electron/services/project-git";
+import { canEnableGit, commitProject, recentProjectGit } from "../electron/services/project-git";
 import {
   createProjectOnDisk,
   loadProjectFromDisk,
@@ -130,4 +130,14 @@ it("saves an empty project after Git omits its empty tracks folder", async () =>
   await saveProjectConfig(dir, { ...project, name: "Empty project" });
   await commitProject(dir);
   expect(git("show", "HEAD:castrum-project.json")).toContain("Empty project");
+});
+
+it("identifies versioned recent projects even without Castrum metadata", async () => {
+  expect(await recentProjectGit(dir)).toBeUndefined();
+  expect(await recentProjectGit(path.join(dir, "missing"))).toBeUndefined();
+  await commitProject(dir, author);
+  expect(await recentProjectGit(dir)).toBe("castrum");
+  expect(await recentProjectGit(path.join(dir, "tracks"))).toBe("external");
+  await fs.unlink(path.join(dir, ".git", "castrum.json"));
+  expect(await recentProjectGit(dir)).toBe("external");
 });

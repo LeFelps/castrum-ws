@@ -77,8 +77,8 @@ export function App() {
 
   React.useEffect(() => strudelEngine.subscribe(setPlayback), []);
   React.useEffect(() => {
-    void loadRecentProjects();
-  }, [loadRecentProjects]);
+    if (!projectDir) void loadRecentProjects();
+  }, [loadRecentProjects, projectDir]);
 
   React.useEffect(() => {
     resetForTrack(selectedTrackId);

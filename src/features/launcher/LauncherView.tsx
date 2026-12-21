@@ -2,6 +2,7 @@ import { AddGitHub } from "@/features/source-control/GitHubAccount";
 import * as React from "react";
 import {
   Clock,
+  GitBranch,
   Github,
   FolderOpen,
   FolderPlus,
@@ -61,14 +62,23 @@ export function LauncherView() {
     setNewDialogOpen(false);
   };
 
-  const [badges,setBadges]=React.useState<Record<string,string>>({});
-  React.useEffect(()=>{
-   let alive=true;
-   for(const {path} of recentProjects)void castrumApi.sourceStatus(path,false).then(s=>{
-    if(alive)setBadges(prev=>({...prev,[path]:s.remote?"GitHub ↓"+s.behind+" ↑"+s.ahead:"Git · "+s.branch}));
-   }).catch(()=>{});
-   return ()=>{alive=false};
-  },[recentProjects]);
+  const [badges, setBadges] = React.useState<Record<string, string>>({});
+  React.useEffect(() => {
+    let alive = true;
+    setBadges({});
+    for (const entry of recentProjects) {
+      if (entry.git !== "castrum") continue;
+      void castrumApi.sourceStatus(entry.path, false).then((status) => {
+        const label = status.remote
+          ? `GitHub ↓${status.behind} ↑${status.ahead}`
+          : `Git · ${status.branch}`;
+        if (alive) setBadges((prev) => ({ ...prev, [entry.path]: label }));
+      }).catch(() => {
+        // The Git icon remains useful even when branch status is unavailable.
+      });
+    }
+    return () => { alive = false; };
+  }, [recentProjects]);
   const [adding, setAdding] = React.useState(false);
 
   return (
@@ -158,8 +168,15 @@ export function LauncherView() {
                   className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-accent/50"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">
-                      {entry.name} <span className="ml-2 text-xs text-primary">{badges[entry.path]}</span>
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <span className="truncate">{entry.name}</span>
+                      {entry.git && (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-primary" title="Git version control enabled">
+                          <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="sr-only">Git version control enabled</span>
+                          {badges[entry.path]}
+                        </span>
+                      )}
                     </div>
                     <div className="truncate font-mono text-[11px] text-muted-foreground">
                       {entry.path}

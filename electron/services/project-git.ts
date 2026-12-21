@@ -40,6 +40,18 @@ export async function canEnableGit(dir: string): Promise<boolean> {
   }
 }
 
+export async function recentProjectGit(dir: string) {
+  try {
+    if (await canEnableGit(dir)) return undefined;
+    if (!(await stat(path.join(dir, ".git")))?.isDirectory()) return "external" as const;
+    const settings = await stat(path.join(dir, ".git", "castrum.json"));
+    return settings?.isFile() ? "castrum" as const : "external" as const;
+  } catch {
+    // A recent project may have moved or be on an unmounted drive.
+    return undefined;
+  }
+}
+
 async function checkRoot(dir: string) {
   if (!(await canEnableGit(dir))) {
     throw new Error("Already inside a Git repository. Choose a standalone project folder.");
