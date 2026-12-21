@@ -33,17 +33,21 @@ async function stat(file: string) {
   }
 }
 
+export async function canEnableGit(dir: string): Promise<boolean> {
+  for (let parent = await io.realpath(dir); ; parent = path.dirname(parent)) {
+    if (await stat(path.join(parent, ".git"))) return false;
+    if (parent === path.dirname(parent)) return true;
+  }
+}
+
 async function checkRoot(dir: string) {
-  for (let parent = dir; ; parent = path.dirname(parent)) {
-    if (await stat(path.join(parent, ".git"))) {
-      throw new Error("Already inside a Git repository. Choose a standalone project folder.");
-    }
-    if (parent === path.dirname(parent)) break;
+  if (!(await canEnableGit(dir))) {
+    throw new Error("Already inside a Git repository. Choose a standalone project folder.");
   }
 }
 
 export async function gitIdentity(dir: string): Promise<GitAuthor> {
-  await checkRoot(await io.realpath(dir));
+  await checkRoot(dir);
   const config = path.join(os.homedir(), ".gitconfig");
   // Read simple global defaults without invoking a system Git executable.
   const contents = await io.readFile(config, "utf8").catch(() => "");

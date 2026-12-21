@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { commitProject } from "../electron/services/project-git";
+import { canEnableGit, commitProject } from "../electron/services/project-git";
 import {
   createProjectOnDisk,
   loadProjectFromDisk,
@@ -84,10 +84,12 @@ it("refuses existing or enclosing repositories and fails before initializing uns
   await fs.writeFile(path.join(dir, "samples/manifest.json"), "invalid");
   await expect(commitProject(dir, author)).rejects.toThrow();
   await expect(fs.stat(path.join(dir, ".git"))).rejects.toMatchObject({ code: "ENOENT" });
+  expect(await canEnableGit(dir)).toBe(true);
   git("init", "--quiet");
   const nested = path.join(dir, "nested");
   await createProjectOnDisk(nested, { name: "nested" });
   for (const root of [dir, nested]) {
+    expect(await canEnableGit(root)).toBe(false);
     await expect(commitProject(root, author)).rejects.toThrow(/inside a Git/);
   }
 });

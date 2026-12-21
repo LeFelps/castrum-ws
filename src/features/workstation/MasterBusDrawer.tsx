@@ -40,7 +40,7 @@ export function MasterBusDrawer({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-5 space-y-5">
+        <div className="space-y-5 px-4 py-5">
           <div className="flex items-center justify-between rounded-xl border border-border bg-card/70 px-4 py-3">
             <span className="text-xs font-medium text-muted-foreground">
               Stereo Output Meter

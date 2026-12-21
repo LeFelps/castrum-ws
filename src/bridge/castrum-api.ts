@@ -34,6 +34,7 @@ export const castrumApi: CastrumBridge = {
   sourcePreview: (dir,oid)=>window.castrum?.sourcePreview(dir,oid)??requireElectron("Source Control"),
   sourceApply: (dir,action)=>window.castrum?.sourceApply(dir,action)??requireElectron("Source Control"),
   github: (request)=>window.castrum?.github(request)??requireElectron("GitHub"),
+  canEnableGit: (dir) => window.castrum?.canEnableGit(dir) ?? Promise.resolve(false),
   gitIdentity: (dir) => window.castrum?.gitIdentity(dir) ?? requireElectron("gitIdentity"),
   commitProject: (dir, author) => window.castrum?.commitProject(dir, author) ?? requireElectron("commitProject"),
   getUpdateState: async () => window.castrum?.getUpdateState() ??

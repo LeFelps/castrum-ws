@@ -77,7 +77,7 @@ export function TrackSettingsSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-5 space-y-5">
+        <div className="space-y-5 px-4 py-5">
           <div className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">

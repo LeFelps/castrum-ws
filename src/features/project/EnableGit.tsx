@@ -18,6 +18,23 @@ export function EnableGit({ dir }: { dir: string }) {
   const [author, setAuthor] = React.useState({ name: "", email: "" });
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [availableDir, setAvailableDir] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let active = true;
+    async function check() {
+      const available = await castrumApi.canEnableGit(dir).catch(() => false);
+      if (active) setAvailableDir(available ? dir : null);
+    }
+    void check();
+    window.addEventListener("focus", check);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", check);
+    };
+  }, [dir]);
+
+  if (availableDir !== dir) return null;
+
   async function prepare() {
     setError("");
     try {

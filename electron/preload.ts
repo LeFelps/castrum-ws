@@ -57,6 +57,7 @@ export interface CastrumBridge {
   sourcePreview: (dir:string, oid:string)=>Promise<ProjectSamplesManifest>;
   sourceApply: (dir:string, action:Apply)=>Promise<Outcome>;
   github: (request:CloudRequest)=>Promise<CloudResult>;
+  canEnableGit: (dir: string) => Promise<boolean>;
   gitIdentity: (dir: string) => Promise<GitAuthor>;
   commitProject: (dir: string, author?: GitAuthor) => Promise<GitState>;
   getUpdateState: () => Promise<UpdateState>;
@@ -142,6 +143,7 @@ const api: CastrumBridge = {
   sourcePreview: (dir,oid)=>ipcRenderer.invoke("castrum:sc:preview",dir,oid),
   sourceApply: (dir,action)=>ipcRenderer.invoke("castrum:sc:apply",dir,action),
   github: (request)=>ipcRenderer.invoke("castrum:sc:cloud",request),
+  canEnableGit: (dir) => ipcRenderer.invoke("castrum:git:available", dir),
   gitIdentity: (dir) => ipcRenderer.invoke("castrum:git:identity", dir),
   commitProject: (dir, author) => ipcRenderer.invoke("castrum:git:commit", dir, author),
   getUpdateState: () => ipcRenderer.invoke("updates:state"),
