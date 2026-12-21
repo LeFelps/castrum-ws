@@ -5,6 +5,7 @@ export interface Conflict {
   mine: unknown;
   incoming: unknown;
   both: boolean;
+  requiredBy?: string;
 }
 export interface Revision {
   oid: string;

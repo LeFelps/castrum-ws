@@ -117,7 +117,11 @@ async function snapshot(dir: string) {
     .parse(JSON.parse(await io.readFile(path.join(dir, library), "utf8")));
   const audio = samplePaths(JSON.parse(await io.readFile(path.join(dir, manifest), "utf8")));
   for (const file of audio) files.add(file);
-  for (const file of await io.readdir(path.join(dir, "tracks"))) {
+  const trackFiles = await io.readdir(path.join(dir, "tracks")).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    return [];
+  });
+  for (const file of trackFiles) {
     if (file.endsWith(".track.json")) files.add("tracks/" + file);
   }
   const warnings: string[] = [];

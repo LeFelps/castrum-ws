@@ -1,3 +1,4 @@
+import { sampleReference } from "@/lib/sample-references";
 import { create } from "zustand";
 import {
   castrumApi,
@@ -387,13 +388,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!projectDir) return;
     const { tracks, patterns, git } = get();
     if (git) {
-      const uses = (value: string) => value.split(/[^a-zA-Z0-9_-]+/).includes(sampleId);
-      const track = tracks.find(t => t.layers.some(layer =>
-        layer.instrument === sampleId || uses(layer.pattern) || uses(layer.customCode) ||
-        uses(JSON.stringify(layer.savedModePatterns ?? {}))));
-      if (track) throw new Error("Sample is used by " + track.title);
-      const pattern = patterns.find(p => uses(p.pattern));
-      if (pattern) throw new Error("Sample is used by " + pattern.name);
+      const reference = sampleReference(sampleId, tracks, patterns);
+      if (reference) throw new Error("Sample is used by " + reference);
     }
     const samples = await castrumApi.removeSample(projectDir, sampleId);
     set({ samples });

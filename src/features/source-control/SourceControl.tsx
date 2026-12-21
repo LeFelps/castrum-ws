@@ -495,6 +495,7 @@ export function SourceControl({ dir }: { dir: string }) {
                   return (
                     <div key={c.key} className="space-y-2 rounded-lg border p-3">
                       <strong className="break-all">{keys.join(" / ")}</strong>
+                      {c.requiredBy && <p>Keep this sample because {c.requiredBy} uses it.</p>}
                       <div className="grid grid-cols-2 gap-2">
                         {(["mine", "incoming"] as const).map((side) => {
                           const track = (
@@ -507,6 +508,7 @@ export function SourceControl({ dir }: { dir: string }) {
                               </pre>
                               <Button
                                 size="sm"
+                                disabled={!!c.requiredBy && c[side] === undefined}
                                 variant={chosen === side ? "default" : "outline"}
                                 onClick={() =>
                                   pick(

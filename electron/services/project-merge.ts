@@ -1,3 +1,4 @@
+import { sampleReference } from "../../src/lib/sample-references";
 import { isDeepStrictEqual as equal } from "node:util";
 import type { CastrumProject, CustomSampleEntry } from "../../src/types/project";
 import type { SavedCustomPattern, TrackDocument } from "../../src/types/track";
@@ -130,22 +131,20 @@ export function mergeVersions(
           result.push(mine);
           continue;
         }
-        const start = conflicts.length;
-        const item = combine(field, before, mine, theirs);
-        if (
+        const duplicable =
           mine &&
           theirs &&
-          conflicts.length > start &&
-          ["tracks", "samples", "patterns", "layers"].includes(key.split("/").at(-1)!)
-        ) {
-          if (choices[field] === "both") {
-            conflicts.splice(start);
-            const copy = { ...theirs, id: unique(id, ids) } as Record<string, unknown>;
-            for (const prop of ["title", "name", "label"])
-              if (copy[prop]) copy[prop] += " (Incoming)";
-            result.push(mine, copy);
-            continue;
-          }
+          ["tracks", "samples", "patterns", "layers"].includes(key.split("/").at(-1)!);
+        if (duplicable && choices[field] === "both") {
+          const copy = { ...theirs, id: unique(id, ids) } as Record<string, unknown>;
+          for (const prop of ["title", "name", "label"])
+            if (copy[prop]) copy[prop] += " (Incoming)";
+          result.push(mine, copy);
+          continue;
+        }
+        const start = conflicts.length;
+        const item = combine(field, before, mine, theirs);
+        if (duplicable) {
           for (const c of conflicts.slice(start)) if (c.key === field) c.both = true;
         }
         if (item !== undefined) result.push(item);
@@ -161,5 +160,23 @@ export function mergeVersions(
     return choose(key, a, b);
   }
   const version = combine("", base, local, incoming) as Version;
+  // A clean manifest deletion can still conflict with a newly edited pattern.
+  for (const { id } of base.samples) {
+    if (version.samples.some((s) => s.id === id)) continue;
+    const requiredBy = sampleReference(id, version.tracks, version.patterns);
+    if (!requiredBy) continue;
+    const key = "samples/" + id;
+    const mine = local.samples.find((s) => s.id === id);
+    const theirs = incoming.samples.find((s) => s.id === id);
+    const retained = mine ?? theirs;
+    if (!retained) throw new Error("Missing sample " + id + " required by " + requiredBy);
+    if (choices[key] === (mine ? "mine" : "incoming")) {
+      version.samples = [...version.samples, retained];
+    } else {
+      const existing = conflicts.find((c) => c.key === key);
+      if (existing) existing.requiredBy = requiredBy;
+      else conflicts.push({ key, mine, incoming: theirs, both: false, requiredBy });
+    }
+  }
   return { version, conflicts };
 }

@@ -106,7 +106,7 @@ it("keeps both conflicting layers with stable unique IDs", async () => {
     op: "merge",
     ref: "synth",
     head: await resolve(dir),
-    choices: { [key]: "both" },
+    choices: { [key + "/gain"]: "mine", [key]: "both" },
   });
   const { layers } = await track();
   expect(layers.slice(0, 2).map((x) => x.gain)).toEqual([0.3, 0.2]);
@@ -172,4 +172,32 @@ it("does not overwrite an uncommitted change during branch switches", async () =
   await saveTrackFile(dir, { ...(await track()), bpm: 148 });
   await expect(act("switch", "idea")).rejects.toThrow(/Save and commit/);
   expect((await track()).bpm).toBe(148);
+});
+
+it("requires retaining a sample when another branch starts using it", async () => {
+  const source = path.join(dir, "tom.wav");
+  await io.writeFile(source, "audio");
+  await importCustomSample(dir, source, { id: "tom", kind: "oneshot" });
+  await commitProject(dir);
+  await act("branch", "drums");
+  const t = await track();
+  t.layers[1].pattern = "tom*2";
+  await saveTrackFile(dir, t);
+  await commitProject(dir);
+  await act("switch", "main");
+  await removeCustomSample(dir, "tom");
+  await commitProject(dir);
+  const head = await resolve(dir);
+  expect((await act("merge", "drums")).conflicts?.[0].key).toBe("samples/tom");
+  const deletion = await apply(dir, {
+    op: "merge",
+    ref: "drums",
+    head,
+    choices: { "samples/tom": "mine" },
+  });
+  expect(deletion.conflicts?.[0].requiredBy).toBe(t.title);
+  expect(await resolve(dir)).toBe(head);
+  await apply(dir, { op: "merge", ref: "drums", head, choices: { "samples/tom": "incoming" } });
+  expect((await loadProjectFromDisk(dir)).samples.samples[0].id).toBe("tom");
+  expect((await track()).layers[1].pattern).toBe("tom*2");
 });

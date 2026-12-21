@@ -121,3 +121,13 @@ it("restores the index after a commit error and retries without losing edits", a
   await commitProject(dir);
   expect(git("log", "-1", "--format=%s")).toContain("Saved locally");
 });
+
+it("saves an empty project after Git omits its empty tracks folder", async () => {
+  await deleteTrackFile(dir, "untitled_track");
+  await commitProject(dir, author);
+  await fs.rmdir(path.join(dir, "tracks"));
+  const { project } = await loadProjectFromDisk(dir);
+  await saveProjectConfig(dir, { ...project, name: "Empty project" });
+  await commitProject(dir);
+  expect(git("show", "HEAD:castrum-project.json")).toContain("Empty project");
+});
