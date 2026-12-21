@@ -46,7 +46,7 @@ export const castrumApi: CastrumBridge = {
     if (window.castrum) return window.castrum.getAppInfo();
     return {
       name: "Castrum WS",
-      version: "0.1.2-web",
+      version: "0.2.0-web",
       platform: "linux",
       electronVersion: "none",
       userDataPath: "",
