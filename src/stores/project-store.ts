@@ -1,3 +1,4 @@
+import { sampleReference } from "@/lib/sample-references";
 import { create } from "zustand";
 import {
   castrumApi,
@@ -7,6 +8,8 @@ import {
 import type {
   CastrumProject,
   LoadedProject,
+  GitAuthor,
+  GitState,
   ProjectGroup,
   ProjectSamplesManifest,
   RecentProjectEntry,
@@ -32,6 +35,10 @@ function slugifyTrackId(title: string, existingIds: Set<string>): string {
 }
 
 interface ProjectState {
+  git?: GitState;
+  saving: boolean;
+  saveError: string | null;
+  persistTrack: (trackId: string) => Promise<void>;
   projectDir: string | null;
   project: CastrumProject | null;
   tracks: TrackDocument[];
@@ -59,7 +66,7 @@ interface ProjectState {
   selectTrack: (trackId: string | null) => void;
   updateTrackLocal: (trackId: string, updater: (t: TrackDocument) => TrackDocument) => void;
   saveTrack: (trackId: string) => Promise<void>;
-  saveAllDirty: () => Promise<void>;
+  saveAllDirty: (author?: GitAuthor) => Promise<void>;
   discardDirty: (trackId?: string) => Promise<void>;
   createTrack: (title: string, groupId: string | null) => Promise<TrackDocument>;
   duplicateTrack: (trackId: string) => Promise<TrackDocument | null>;
@@ -79,6 +86,9 @@ interface ProjectState {
 
 function applyLoadedProject(loaded: LoadedProject) {
   return {
+    git: loaded.git,
+    saving: false,
+    saveError: null,
     projectDir: loaded.projectDir,
     project: loaded.project,
     tracks: loaded.tracks,
@@ -95,6 +105,8 @@ function applyLoadedProject(loaded: LoadedProject) {
 }
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
+  saving: false,
+  saveError: null,
   projectDir: null,
   project: null,
   tracks: [],
@@ -166,6 +178,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   closeProject: () => {
     set({
+      git: undefined,
+      saving: false,
+      saveError: null,
       projectDir: null,
       project: null,
       tracks: [],
@@ -196,6 +211,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   saveTrack: async (trackId) => {
+    if (get().git) return get().saveAllDirty();
+    await get().persistTrack(trackId);
+  },
+
+  persistTrack: async (trackId) => {
     const { projectDir, tracks, trackRevisions } = get();
     if (!projectDir) return;
     const track = tracks.find((t) => t.id === trackId);
@@ -204,6 +224,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const saved = await castrumApi.saveTrack(projectDir, track);
 
     const latest = get();
+    if (latest.projectDir !== projectDir) return;
     const revNow = latest.trackRevisions[trackId] ?? 0;
     if (revNow !== revAtStart) {
       // User continued editing while save was in flight: preserve newer edits and keep track dirty
@@ -222,15 +243,37 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
 
-  saveAllDirty: async () => {
-    const { projectDir, project, projectDirty, dirtyTrackIds } = get();
-    if (!projectDir) return;
-    if (project && projectDirty) {
-      const savedProject = await castrumApi.saveProjectConfig(projectDir, project);
-      set({ project: savedProject, projectDirty: false });
-    }
-    for (const trackId of Array.from(dirtyTrackIds)) {
-      await get().saveTrack(trackId);
+  saveAllDirty: async (author) => {
+    const { projectDir, project, projectDirty, dirtyTrackIds, git, saving } = get();
+    if (!projectDir || saving) return;
+    set({ saving: true, saveError: null });
+    let persisted = false;
+    try {
+      if (project && projectDirty) {
+        const savedProject = await castrumApi.saveProjectConfig(projectDir, project);
+        if (get().projectDir !== projectDir) return;
+        set({ project: savedProject, projectDirty: false });
+      }
+      for (const trackId of dirtyTrackIds) {
+        if (get().projectDir !== projectDir) return;
+        await get().persistTrack(trackId);
+      }
+      persisted = true;
+      if (git || author) {
+        const result = await castrumApi.commitProject(projectDir, author);
+        if (get().projectDir === projectDir) set({ git: result });
+      }
+    } catch (error) {
+      if (get().projectDir !== projectDir) return;
+      const detail = error instanceof Error ? error.message : String(error);
+      const reason = persisted ? "Saved locally, but Git did not commit. " : "Save failed. ";
+      set({ saveError: reason + detail });
+      if (author) {
+        const loaded = await castrumApi.openProject(projectDir).catch(() => null);
+        if (loaded?.git && get().projectDir === projectDir) set({ git: loaded.git });
+      }
+    } finally {
+      if (get().projectDir === projectDir) set({ saving: false });
     }
   },
 
@@ -343,6 +386,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   removeSample: async (sampleId) => {
     const { projectDir } = get();
     if (!projectDir) return;
+    const { tracks, patterns, git } = get();
+    if (git) {
+      const reference = sampleReference(sampleId, tracks, patterns);
+      if (reference) throw new Error("Sample is used by " + reference);
+    }
     const samples = await castrumApi.removeSample(projectDir, sampleId);
     set({ samples });
   },

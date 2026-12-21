@@ -17,7 +17,7 @@
 | **Sound Engine & Sample Scope** | 1. **Bundled offline drum banks** (TR-909, TR-808, TR-707, LinnDrum, SpaceDrum + curated extras like TR-606 / Oberheim DMX) + **lightweight offline melodic multisample pack** (Piano, Chamber Strings, Pastoral Flute, Plucked Harp, Bass, Glass Celesta/Bells).<br>2. **Custom project sample import** (`.wav`/`.ogg`) usable as both **one-shot drums/SFX** and **pitched chromatic instruments** (configurable `rootNote`).<br>3. **Expanded per-layer synth shaping** (full ADSR `attack`/`decay`/`sustain`/`release`, unison/chorus width, sub-oscillator blend, plus optional "All Strudel Synths / Banks" toggle).<br>4. **Master Bus Strip** wired into `SuperdoughOutput.destinationGain` (3-band EQ, tape warmth saturation, glue compressor, `-0.3 dBFS` safety limiter, stereo peak/RMS meter). |
 | **Playback Reliability (Sequence Fix)** | Eliminate random skipped beats in Sequence/Adaptive mode via **dedicated WebAudio Orbits per layer** (audio-thread `GainNode` fades/mutes, zero `.mask(__wsActive)` signal hacks), an **off-main-thread Web Worker scheduler clock** with generous lookahead, and **zero-rerender transient playback state** for clocks/meters/waveforms. |
 | **Pattern Studio Bar Builder & DnD Rework** | 1. Replace all fragile hand-rolled HTML5 Drag-and-Drop across the entire app with **`@dnd-kit/core` + `@dnd-kit/sortable`**.<br>2. Redesign Pattern Studio bars around a **Grid-Slot & Sub-section Bar Builder**: divide a bar into beat/custom sub-sections with **selectable local density (`N` nodes)**, implicit empty slots (no manual `~` rest spam), one-click/paint node assignment, drag-to-hold sustain, and clean minimal Strudel mini-notation compilation. |
-| **Transport, Adaptive UX & Ergonomics** | Bar:beat counter, **A–B bar-range loop auditioning**, **quick track switcher (`Ctrl+K`)**, **one-click loop-seam preview**, **Undo/Redo** (coalesced knob drags), and **DAW keyboard shortcuts**. Adaptive Mode uses a collapsible **Visual Intensity Bar** in the footer (`0–100%` scrub slider with layer unlock markers + live fade meters) and per-layer stage drawers. WebMIDI & audio-device picker deferred to v2. |
+| **Transport, Adaptive UX & Ergonomics** | Bar:beat counter, **quick track switcher (`Ctrl+K`)**, **one-click loop-seam preview**, **Undo/Redo** (coalesced knob drags), and **DAW keyboard shortcuts**. Adaptive Mode uses a collapsible **Visual Intensity Bar** in the footer (`0–100%` scrub slider with layer unlock markers + live fade meters) and per-layer stage drawers. WebMIDI & audio-device picker deferred to v2. |
 | **Audio Export & Mixing Contract** | **Formats (v1):** Cycle-exact seamless **`.ogg` Vorbis stems** + optional **`.wav` stems** + optional **full stereo mix (`.ogg` / `.wav` / `.mp3`)** + **`soundtrack-manifest.json`**.<br>**Mixing & Determinism:** 2-pass reverb/delay tail-wrap slice (`[loopBars .. 2*loopBars]`), identical `sampleCount` across all stems, baked layer mix gain + `-0.3 dBFS` safety ceiling + clipping report (full mix runs through full Master Bus; individual stems bypass cross-stem glue pumping by default so simultaneous Godot playback sums cleanly), deterministic cycle-seeded render for probabilistic FX. |
 | **Catapimbas! Migration & Cutover** | Migrate all 11 tracks directly from `game-tracks.ts` (no unsaved `localhost:5174` edits) into **`catapimbas!/audio/soundtrack/`** (with a **`.gdignore`** so Godot ignores source JSONs/samples); export stems + manifest to **`catapimbas!/assets/audio/music/`**. Keep `catapimbas!/tools/music-workstation` intact until full feature parity is verified, then delete it. |
 
@@ -121,7 +121,7 @@ Instead of forcing users to insert dozens of manual `~` Rest blocks into a flat 
 ### 3.5 Transport, Adaptive Mode UX & Persistence Details
 
 - **Standard Track Mode (Default)**:
-  - Transport Footer shows: **Play / Stop**, **Bar:Beat counter** (`01:1`), **A–B Loop Bar Range** toggle (`Bars 1..4` via Strudel `.zoom()`), **Loop-Seam Audition**, **BPM**, **Musical Key**, **Loop Length (bars)**, **Master Bus** popover + stereo L/R meter, and **Master Volume**.
+  - Transport Footer shows: **Play / Stop**, **Bar:Beat counter** (`01:1`), **Loop-Seam Audition**, **BPM**, **Musical Key**, **Loop Length (bars)**, **Master Bus** popover + stereo L/R meter, and **Master Volume**.
   - **Quick Switcher (`Ctrl+K`)**: Fuzzy modal to jump between tracks, filter by group/tag, or trigger actions (Export, New Track, Toggle Adaptive Mode).
 - **Optional Adaptive Mode (`adaptive.enabled: true`)**:
   - Collapsible **Visual Intensity Bar** docked directly above the transport controls:
@@ -287,7 +287,7 @@ Instead of forcing users to insert dozens of manual `~` Rest blocks into a flat 
 - Bundle offline drum banks + lightweight CC0/MIT melodic multisamples in `resources/samples/` with `THIRD_PARTY_LICENSES.md`.
 - Build `sample-registry.ts` (builtin + custom project one-shot & chromatic `rootNote` samples via `castrum-media://`).
 - Build `worker-clock.ts` (Web Worker clock for `Cyclist`) and `master-bus.ts` (3-band EQ, tape warmth, glue compressor, `-0.3 dBFS` safety limiter, L/R meter) spliced into `SuperdoughOutput.destinationGain`.
-- Port & upgrade `strudel-compiler.ts` (dedicated `.orbit(idx + 1)` per layer, full ADSR, unison, sub-oscillator, A–B bar `.zoom()`, chromatic custom samples, `LEGACY_INSTRUMENT_ALIASES`) and `strudel-engine.ts` (native audio-thread orbit gain fading/muting for Sequence/Adaptive scrubbing, zero skipped beats, transient telemetry).
+- Port & upgrade `strudel-compiler.ts` (dedicated `.orbit(idx + 1)` per layer, full ADSR, unison, sub-oscillator, chromatic custom samples, `LEGACY_INSTRUMENT_ALIASES`) and `strudel-engine.ts` (native audio-thread orbit gain fading/muting for Sequence/Adaptive scrubbing, zero skipped beats, transient telemetry).
 - Rewrite `instruments.ts`, `pattern-presets.ts`, and `help-docs.ts` (100% game-agnostic + "All Strudel Synths / Banks" toggle).
 - **Early Risk-Retirement Spike:** Validate `OfflineAudioContext` + `setSuperdoughAudioController` + `loadWorklets` rendering on a reverb/delay test pattern before Phase 4.
 - **Verify:** Launch completely offline, run a dense 5-layer Sequence escalation for 60+ seconds while rapidly interacting with UI and confirm **zero skipped beats** and smooth audio-thread swells.
@@ -296,7 +296,7 @@ Instead of forcing users to insert dozens of manual `~` Rest blocks into a flat 
 - Implement `track-history-store.ts` (Zustand Undo/Redo with pointer-up coalescing for knobs/sliders) and DAW keyboard shortcuts (`Space`, `Ctrl+S`, `Ctrl+Z/Shift+Z`, `Ctrl+K`, `Ctrl+E`, `1–9` mute, `Shift+1–9` solo).
 - Build & unit-test `src/audio/pattern-builder/*` (new `BarDivision` / `GridSlot` model, minimal Strudel mini-notation compiler, parser with backward compatibility for existing patterns, transforms, toolbox) **before** building Pattern Studio UI.
 - Build modular UI with `@dnd-kit` across all drag/sort surfaces:
-  - `WorkstationView` + `TransportFooter` (bar:beat counter, A–B bar loop, loop-seam preview) + `MasterBusDrawer` + `AdaptiveIntensityBar` + `TrackSettingsSheet` (with Key/Value Metadata editor) + `QuickSwitcherModal` (`Ctrl+K`).
+  - `WorkstationView` + `TransportFooter` (bar:beat counter, loop-seam preview) + `MasterBusDrawer` + `AdaptiveIntensityBar` + `TrackSettingsSheet` (with Key/Value Metadata editor) + `QuickSwitcherModal` (`Ctrl+K`).
   - Decomposed `LayerEditorCard` (`LayerHeader`, `LayerSoundTab`, `LayerModulationTab`, `LayerCodeTab`).
   - Decomposed `PatternStudioDialog` with `BarGridEditor` (sub-section density pills, implicit empty slots, click/paint assignment, drag-to-hold sustain, `@dnd-kit` slot & lane DnD, freeform fallback) + `PatternTimelineCanvas`.
   - `StrudelCodeDialog` (`strudel.cc` export & raw code preview).
@@ -320,7 +320,7 @@ Instead of forcing users to insert dozens of manual `~` Rest blocks into a flat 
   - [ ] All 11 Catapimbas tracks open, play (with zero skipped beats), edit, and save cleanly
   - [ ] Grid-Slot Pattern Studio, `@dnd-kit` drag-and-drop, Undo/Redo, live playhead sync, and `strudel.cc` export verified
   - [ ] Offline drum + melodic multisamples + custom one-shot & chromatic sample import verified offline
-  - [ ] Master Bus strip, A–B bar looping, `Ctrl+K` switcher, and Adaptive Intensity scrub bar verified
+  - [ ] Master Bus strip, `Ctrl+K` switcher, and Adaptive Intensity scrub bar verified
   - [ ] Seamless `.ogg`/`.wav` stems + full mix + `soundtrack-manifest.json` verified via `ffprobe`
 - Only after sign-off on parity: remove `catapimbas!/tools/music-workstation` and update `catapimbas!/docs/AUDIO_SYSTEM.md` to document `castrum-ws` + `audio/soundtrack/`.
 
@@ -330,7 +330,7 @@ Instead of forcing users to insert dozens of manual `~` Rest blocks into a flat 
 
 ### Automated Tests (`pnpm test` via Vitest + `pnpm typecheck`)
 - **Pattern Builder suite:** Grid-Slot / `BarDivision` compilation (minimal brackets, implicit rests, hold spans), mini-notation round-trip parsing, override buckets, transforms, and freeform fallback.
-- **Strudel Compiler suite:** per-layer `.orbit()`, full ADSR, unison, sub-oscillator, `LEGACY_INSTRUMENT_ALIASES`, chromatic custom samples, A–B loop `.zoom()`, and `strudel.cc` export.
+- **Strudel Compiler suite:** per-layer `.orbit()`, full ADSR, unison, sub-oscillator, `LEGACY_INSTRUMENT_ALIASES`, chromatic custom samples, and `strudel.cc` export.
 - **Project FS & Manifest suite:** atomic `.tmp → rename` writes, schema validation, crash-recovery snapshot lifecycle, SHA-256 unchanged-track skipping, and `soundtrack-manifest.json` schema.
 - **Undo/Redo store suite:** coalesced knob drags, explicit save dirty tracking, and unsaved-changes guard state.
 

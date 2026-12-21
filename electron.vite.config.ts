@@ -5,7 +5,12 @@ import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    define: {
+      "process.env.CASTRUM_BUILD_CLIENT": JSON.stringify(
+        process.env.CASTRUM_GITHUB_CLIENT_ID?.trim() || "Ov23lix73qG4Eq3KNViB"
+      ),
+    },
+    plugins: [externalizeDepsPlugin({ exclude: ["isomorphic-git"] })],
     build: {
       rollupOptions: {
         input: {

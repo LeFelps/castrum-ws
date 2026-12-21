@@ -27,6 +27,9 @@ export function App() {
   const {
     project,
     projectDir,
+    git,
+    saveError,
+    saving,
     tracks,
     samples,
     selectedTrackId,
@@ -57,6 +60,16 @@ export function App() {
     run: () => void;
   } | null>(null);
 
+  React.useEffect(() => {
+    if (!git?.message || git.warnings?.length) return;
+    const timer = window.setTimeout(() => {
+      if (useProjectStore.getState().git === git) {
+        useProjectStore.setState({ git: { branch: git.branch } });
+      }
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [git]);
+
   const selectedTrack = React.useMemo(
     () => tracks.find((t) => t.id === selectedTrackId) ?? null,
     [tracks, selectedTrackId]
@@ -64,8 +77,8 @@ export function App() {
 
   React.useEffect(() => strudelEngine.subscribe(setPlayback), []);
   React.useEffect(() => {
-    void loadRecentProjects();
-  }, [loadRecentProjects]);
+    if (!projectDir) void loadRecentProjects();
+  }, [loadRecentProjects, projectDir]);
 
   React.useEffect(() => {
     resetForTrack(selectedTrackId);
@@ -111,6 +124,7 @@ export function App() {
 
   const guardDirty = React.useCallback(
     (label: string, run: () => void) => {
+      if (useProjectStore.getState().saving) return;
       if (dirtyTrackIds.size > 0) {
         setPendingAction({ label, run });
       } else {
@@ -269,6 +283,7 @@ export function App() {
   React.useEffect(() => {
     if (isElectronRuntime()) {
       return castrumApi.onCloseRequested(() => {
+        if (useProjectStore.getState().saving) return;
         if (dirtyTrackIds.size > 0) {
           setPendingAction({
             label: "closing Castrum WS",
@@ -296,6 +311,7 @@ export function App() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
       <AppTitleBar
+        branch={git?.branch}
         projectName={project?.name ?? null}
         trackTitle={selectedTrack?.title ?? null}
         dirtyCount={dirtyTrackIds.size}
@@ -325,6 +341,13 @@ export function App() {
         })}
       />
 
+      {project && (saveError || saving || git?.message) && (
+        <div role="status" className="flex items-center justify-center gap-3 bg-muted px-4 py-1 text-xs">
+          {saving ? "Saving project…" : saveError || git?.message}
+          {!saving && saveError && git && <button className="underline" onClick={() => void saveAllDirty()}>Retry</button>}
+          {!saving && !saveError && git?.warnings?.length ? <span>Over 10 MB: {git.warnings.join(", ")}</span> : null}
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-hidden">
         {!project ? (
           <LauncherView />
@@ -333,6 +356,7 @@ export function App() {
             track={selectedTrack}
             groups={project.groups}
             customSamples={samples}
+            versioned={!!git}
             isDirty={dirtyTrackIds.has(selectedTrack.id)}
             dirtyCount={dirtyTrackIds.size}
             playback={playback}
@@ -405,6 +429,11 @@ export function App() {
         actionLabel={pendingAction?.label ?? "continuing"}
         onSaveAndContinue={async () => {
           await saveAllDirty();
+          const current = useProjectStore.getState();
+          if (current.saving || current.saveError || current.dirtyTrackIds.size) {
+            setPendingAction(null);
+            return;
+          }
           const fn = pendingAction?.run;
           setPendingAction(null);
           fn?.();

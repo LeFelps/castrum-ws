@@ -92,14 +92,11 @@ async function handleCommand(cmd: AudioCommand): Promise<void> {
     case "applyMasterBusConfig":
       engine.applyMasterBusConfig(cmd.config);
       break;
-    case "setLoopRange":
-      engine.setLoopRange(cmd.range);
-      break;
     case "stop":
       engine.stop();
       break;
     case "playTrack":
-      await engine.playTrack(cmd.track);
+      await engine.playTrack(cmd.track,cmd.samples);
       break;
     case "playSolo":
       await engine.playSolo(cmd.track, cmd.layerIndex);

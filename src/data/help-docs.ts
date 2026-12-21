@@ -162,12 +162,6 @@ export const HELP_DOCS = {
     summary: "Scrub 0–100% in real time to audition how layers bloom and recede smoothly on native audio-thread orbits.",
     vibeTip: "Drag slowly across layer unlock markers to verify seamless vertical transitions.",
   },
-  abLoop: {
-    title: "A–B Bar Loop Range",
-    summary: "Focus playback on a specific bar slice of your track without editing patterns.",
-    vibeTip: "Great for dialing in a single 2-bar fill or chord turnaround.",
-    strudelTag: ".zoom()",
-  },
   tabBars: {
     title: "Bars (Sequential Bars)",
     strudelTag: "<Bar1 Bar2 ...>",

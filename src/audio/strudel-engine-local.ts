@@ -25,7 +25,6 @@ import type { PatternSection } from "@/types/pattern-builder";
 import {
   compileTrackCode,
   computeAdaptiveLayerMultipliers,
-  type LoopRange,
 } from "@/audio/strudel-compiler";
 import { createWorkerTimer, type WorkerTimerHandle } from "@/audio/worker-clock";
 import type { ProjectSamplesManifest } from "@/types/project";
@@ -53,7 +52,6 @@ export interface PlaybackSnapshot {
   mutedLayerIndices: number[];
   previewSectionId: string | null;
   intensityPct: number;
-  loopRange: LoopRange;
   isReady: boolean;
   samplesLoaded: boolean;
   error: string | null;
@@ -154,6 +152,7 @@ export class LocalStrudelEngine {
   private playbackStartMs = 0;
   private escalationStartMs = 0;
   private escalationTimerId: number | null = null;
+  private previewGeneration = 0;
   private hotReloadTimerId: number | null = null;
   private lastCompiledCode = "";
   private currentLayerMultipliers: Record<string, number> = {};
@@ -171,7 +170,6 @@ export class LocalStrudelEngine {
     mutedLayerIndices: [],
     previewSectionId: null,
     intensityPct: 100,
-    loopRange: { enabled: false, startBar: 1, endBar: 4 },
     isReady: false,
     samplesLoaded: false,
     error: null,
@@ -336,13 +334,6 @@ export class LocalStrudelEngine {
     this.masterBus?.applyConfig(config);
   }
 
-  setLoopRange(range: LoopRange): void {
-    this.emit({ loopRange: range });
-    if (this.snapshot.mode !== "stopped" && this.activeTrack) {
-      this.scheduleHotReload();
-    }
-  }
-
   /**
    * Modulates each layer's dedicated Superdough Orbit GainNode directly on the
    * WebAudio thread (zero JS re-eval, zero dropped beats, true smooth fades).
@@ -375,6 +366,7 @@ export class LocalStrudelEngine {
   }
 
   stop(): void {
+    this.previewGeneration++;
     this.clearEscalationTimer();
     this.previewSection = null;
     if (this.hotReloadTimerId !== null) {
@@ -401,7 +393,14 @@ export class LocalStrudelEngine {
     });
   }
 
-  async playTrack(track: TrackDocument): Promise<void> {
+  async playTrack(track: TrackDocument, samples?:ProjectSamplesManifest): Promise<void> {
+    const generation=++this.previewGeneration;
+    if(samples){
+      await this.ensureInitialized();
+      if(generation!==this.previewGeneration)return;
+      await this.syncProjectSamples(samples);
+      if(generation!==this.previewGeneration)return;
+    }
     this.clearEscalationTimer();
     this.previewSection = null;
     this.activeTrack = track;
@@ -737,7 +736,6 @@ export class LocalStrudelEngine {
       forExport: false,
       samplesLoaded: this.snapshot.samplesLoaded,
       useDedicatedOrbits: true,
-      loopRange: this.snapshot.loopRange,
     });
 
     if (!force && code === this.lastCompiledCode) return;

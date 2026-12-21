@@ -1,4 +1,3 @@
-import type { LoopRange } from "@/audio/strudel-compiler";
 import type {
   PlaybackSnapshot,
   PlaybackTelemetry,
@@ -12,9 +11,8 @@ export type AudioCommand =
   | { type: "syncProjectSamples"; manifest: ProjectSamplesManifest }
   | { type: "setMonitorVolume"; vol: number }
   | { type: "applyMasterBusConfig"; config: MasterBusConfig }
-  | { type: "setLoopRange"; range: LoopRange }
   | { type: "stop" }
-  | { type: "playTrack"; track: TrackDocument }
+  | { type: "playTrack"; track: TrackDocument; samples?: ProjectSamplesManifest }
   | { type: "playSolo"; track: TrackDocument; layerIndex: number }
   | { type: "playCustomLayers"; track: TrackDocument; layerIndices: number[] }
   | {

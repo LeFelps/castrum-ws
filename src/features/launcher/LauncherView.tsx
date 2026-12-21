@@ -1,7 +1,9 @@
+import { AddGitHub } from "@/features/source-control/GitHubAccount";
 import * as React from "react";
 import {
   Clock,
-  FileJson,
+  GitBranch,
+  Github,
   FolderOpen,
   FolderPlus,
   Sparkles,
@@ -27,7 +29,6 @@ export function LauncherView() {
     error,
     openProject,
     createProject,
-    importLegacyProject,
     clearError,
   } = useProjectStore();
 
@@ -61,15 +62,24 @@ export function LauncherView() {
     setNewDialogOpen(false);
   };
 
-  const handleImportLegacy = async () => {
-    const legacyFile = await castrumApi.pickLegacyJson();
-    if (!legacyFile) return;
-    const destDir = await castrumApi.pickDirectory(
-      "Choose Destination Folder for Imported Project"
-    );
-    if (!destDir) return;
-    await importLegacyProject(destDir, legacyFile);
-  };
+  const [badges, setBadges] = React.useState<Record<string, string>>({});
+  React.useEffect(() => {
+    let alive = true;
+    setBadges({});
+    for (const entry of recentProjects) {
+      if (entry.git !== "castrum") continue;
+      void castrumApi.sourceStatus(entry.path, false).then((status) => {
+        const label = status.remote
+          ? `GitHub ↓${status.behind} ↑${status.ahead}`
+          : `Git · ${status.branch}`;
+        if (alive) setBadges((prev) => ({ ...prev, [entry.path]: label }));
+      }).catch(() => {
+        // The Git icon remains useful even when branch status is unavailable.
+      });
+    }
+    return () => { alive = false; };
+  }, [recentProjects]);
+  const [adding, setAdding] = React.useState(false);
 
   return (
     <div className="flex h-full flex-col items-center justify-center p-8 studio-grain">
@@ -124,14 +134,14 @@ export function LauncherView() {
           <button
             type="button"
             disabled={isLoading}
-            onClick={() => void handleImportLegacy()}
+            onClick={() => setAdding(true)}
             className="flex flex-col items-start gap-2 rounded-xl border border-border bg-card/85 p-4 text-left transition-colors hover:border-primary/50 hover:bg-card"
           >
-            <FileJson className="h-5 w-5 text-[#8faab0]" />
+            <Github className="h-5 w-5 text-[#8faab0]" />
             <div>
-              <div className="text-sm font-semibold">Import Legacy JSON</div>
+              <div className="text-sm font-semibold">Add from GitHub</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Convert a v2 web workstation export into a project folder
+                Open a shared private project from a GitHub link
               </p>
             </div>
           </button>
@@ -158,8 +168,15 @@ export function LauncherView() {
                   className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-accent/50"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">
-                      {entry.name}
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <span className="truncate">{entry.name}</span>
+                      {entry.git && (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-primary" title="Git version control enabled">
+                          <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="sr-only">Git version control enabled</span>
+                          {badges[entry.path]}
+                        </span>
+                      )}
                     </div>
                     <div className="truncate font-mono text-[11px] text-muted-foreground">
                       {entry.path}
@@ -175,6 +192,7 @@ export function LauncherView() {
         </div>
       </div>
 
+      <AddGitHub open={adding} change={setAdding} />
       <Dialog open={newDialogOpen} onOpenChange={setNewDialogOpen}>
         <DialogContent className="max-w-md">
           <form onSubmit={(e) => void handleCreateSubmit(e)} className="space-y-4">

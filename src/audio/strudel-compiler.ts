@@ -14,12 +14,6 @@ export interface NodeControlOverride {
   octaveSparkle?: boolean;
 }
 
-export interface LoopRange {
-  enabled: boolean;
-  startBar: number; // 1-indexed inclusive
-  endBar: number; // 1-indexed inclusive
-}
-
 export interface CompileLayerOptions {
   /** Dedicated Superdough orbit index (1..N) for glitch-free audio-thread fading/muting */
   orbitIndex?: number;
@@ -29,10 +23,6 @@ export interface CompileLayerOptions {
   forExport?: boolean;
   /** Whether offline drum banks have loaded (if false, skips .bank so fallback synths sound) */
   samplesLoaded?: boolean;
-  /** Optional A-B bar zoom range */
-  loopRange?: LoopRange;
-  /** Track loopBars (used for A-B zoom ratios) */
-  trackLoopBars?: number;
 }
 
 function fmt(n: number, decimals = 2): string {
@@ -66,7 +56,7 @@ export function buildSinglePatternChain(
           ? inst.defaultBank
           : "";
     if (bank && (forExport || samplesLoaded)) {
-      expr += `.bank("${bank}")`;
+      expr += `.bank(${JSON.stringify(bank)})`;
     }
   } else {
     expr = `note("${cleanPattern}")`;
@@ -128,7 +118,7 @@ export function buildSinglePatternChain(
   // Vowel formant filter
   if (layer.vowel && layer.vowel !== "off") {
     const vPattern = layer.vowel === "aei" ? "a e i o" : layer.vowel;
-    expr += `.vowel("${vPattern}")`;
+    expr += `.vowel(${JSON.stringify(vPattern)})`;
   }
 
   // Full ADSR & melodic shaping
@@ -161,7 +151,7 @@ export function buildSinglePatternChain(
 
   // Per-node pitch bend
   if (override?.pitchBend && Math.abs(override.pitchBend) > 0.05) {
-    expr += `.penv(${override.pitchBend}).pdecay(0.14)`;
+    expr += `.penv(${Number(override.pitchBend)}).pdecay(0.14)`;
   }
 
   // Per-node reverse sample hit
@@ -241,7 +231,7 @@ export function buildSinglePatternChain(
 
   // Swing
   if (layer.swing && layer.swing > 0) {
-    expr += `.swing(${layer.swing})`;
+    expr += `.swing(${Number(layer.swing)})`;
   }
 
   // Loop evolution
@@ -312,7 +302,7 @@ export function buildSinglePatternChain(
       subExpr += `.fast(${fmt(effectiveSpeed, 2)})`;
     }
     if (layer.swing && layer.swing > 0) {
-      subExpr += `.swing(${layer.swing})`;
+      subExpr += `.swing(${Number(layer.swing)})`;
     }
     subExpr += `.lpf(280).gain(${subGain})`;
     expr = `stack(${expr}, ${subExpr})`;
@@ -376,8 +366,6 @@ export interface CompileTrackOptions {
   samplesLoaded?: boolean;
   /** Assign dedicated Superdough orbits (1..N) so audio-thread fading/muting needs zero re-eval */
   useDedicatedOrbits?: boolean;
-  /** Optional A-B bar range loop audition */
-  loopRange?: LoopRange;
 }
 
 export function compileTrackCode(
@@ -389,7 +377,6 @@ export function compileTrackCode(
     forExport = false,
     samplesLoaded = true,
     useDedicatedOrbits = !forExport,
-    loopRange,
   } = opts;
 
   const cps = track.bpm / 60 / 4;
@@ -441,20 +428,7 @@ export function compileTrackCode(
     return `setcps(${fmt(cps, 6)});\nsilence`;
   }
 
-  let body = `stack(\n${layerBlocks.join(",\n")}\n)`;
-
-  // Apply A-B bar loop zoom when enabled on a subset of track.loopBars
-  if (loopRange?.enabled && track.loopBars > 1) {
-    const total = Math.max(1, track.loopBars);
-    const startBar = Math.max(1, Math.min(total, Math.floor(loopRange.startBar)));
-    const endBar = Math.max(startBar, Math.min(total, Math.floor(loopRange.endBar)));
-    if (startBar > 1 || endBar < total) {
-      const startFrac = (startBar - 1) / total;
-      const endFrac = endBar / total;
-      const spanBars = endBar - startBar + 1;
-      body = `(${body}).slow(${total}).zoom(${fmt(startFrac, 4)}, ${fmt(endFrac, 4)}).fast(${spanBars})`;
-    }
-  }
+  const body = `stack(\n${layerBlocks.join(",\n")}\n)`;
 
   return `setcps(${fmt(cps, 6)});\n${body}`;
 }
